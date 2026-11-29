@@ -36,6 +36,11 @@ npm run dev --workspace=@truenorth/api
 curl localhost:4000/health
 ```
 
+## Deploying
+
+GitHub Actions deploys `main` to `dev`, then `demo`, using OIDC (no AWS keys in GitHub).
+One-time bootstrap and repo settings: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ## Milestones
 
 | # | Milestone | Status |
