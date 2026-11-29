@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.env*
+.git
+.github
+infra
+apps/web/*
+!apps/web/package.json
