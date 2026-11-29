@@ -157,7 +157,10 @@ resource "aws_ecs_express_gateway_service" "api" {
   cpu                     = var.api_cpu
   memory                  = var.api_memory
   health_check_path       = "/health"
-  wait_for_steady_state   = true
+  # false on purpose: on the very first apply the Cognito secret version is written
+  # after CloudFront exists, so tasks retry until it does. The deploy job's smoke
+  # test is the real readiness gate.
+  wait_for_steady_state = false
 
   primary_container {
     image          = var.api_image
@@ -198,7 +201,6 @@ resource "aws_ecs_express_gateway_service" "api" {
     aws_iam_role_policy_attachment.execution_managed,
     aws_iam_role_policy.execution_secrets,
     aws_iam_role_policy.task,
-    aws_secretsmanager_secret_version.cognito_web,
   ]
 }
 
@@ -268,7 +270,12 @@ resource "aws_ecs_service" "worker" {
 
   wait_for_steady_state = true
 
-  depends_on = [aws_iam_role_policy.task, aws_iam_role_policy.execution_secrets]
+  # Not in the CloudFront chain, so the worker can wait for the secret value safely.
+  depends_on = [
+    aws_iam_role_policy.task,
+    aws_iam_role_policy.execution_secrets,
+    aws_secretsmanager_secret_version.cognito_web,
+  ]
 }
 
 locals {

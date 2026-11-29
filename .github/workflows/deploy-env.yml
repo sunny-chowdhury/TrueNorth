@@ -97,10 +97,10 @@ jobs:
       - name: Smoke test through CloudFront
         run: |
           URL="${{ steps.out.outputs.app_url }}/health"
-          for i in $(seq 1 30); do
+          for i in $(seq 1 60); do
             BODY=$(curl -fsS "$URL" || true)
             if echo "$BODY" | grep -q "${{ github.sha }}"; then echo "OK: $BODY"; exit 0; fi
-            echo "waiting for new version ($i/30): $BODY"; sleep 20
+            echo "waiting for new version ($i/60): $BODY"; sleep 20
           done
           echo "::error::API did not report version ${{ github.sha }} at $URL"; exit 1
 
