@@ -1,0 +1,74 @@
+name: Deploy
+
+# main → build image once → dev → demo.
+# Gate demo by adding required reviewers to the "demo" environment in GitHub settings.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build & push image
+    if: vars.AWS_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    # The deploy role only trusts environment-scoped jobs, so this job runs in "dev".
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/truenorth-github-deploy
+          aws-region: us-east-1
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - id: meta
+        run: echo "image=${{ steps.ecr.outputs.registry }}/truenorth-api:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+      - name: Skip if this SHA is already pushed (tags are immutable)
+        id: exists
+        run: |
+          if aws ecr describe-images --repository-name truenorth-api --image-ids imageTag=${{ github.sha }} >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.exists.outputs.found != 'true'
+      - uses: docker/build-push-action@v6
+        if: steps.exists.outputs.found != 'true'
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  dev:
+    needs: image
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: dev
+      image: ${{ needs.image.outputs.image }}
+    secrets: inherit
+
+  demo:
+    needs: [image, dev]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: demo
+      image: ${{ needs.image.outputs.image }}
+    secrets: inherit
