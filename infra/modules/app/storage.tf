@@ -15,7 +15,7 @@ resource "aws_s3_bucket_public_access_block" "static" {
 resource "aws_s3_bucket_policy" "static" {
   bucket = aws_s3_bucket.static.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Sid       = "CloudFrontOAC"
       Effect    = "Allow"

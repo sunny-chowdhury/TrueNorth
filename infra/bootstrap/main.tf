@@ -87,7 +87,7 @@ resource "aws_ecr_repository" "api" {
 
 resource "aws_ecr_lifecycle_policy" "api" {
   repository = aws_ecr_repository.api.name
-  policy     = jsonencode({
+  policy = jsonencode({
     rules = [{
       rulePriority = 1
       description  = "Keep the last 30 images"
@@ -112,16 +112,16 @@ data "aws_iam_openid_connect_provider" "github" {
 # Deploy role: only jobs running in a protected GitHub environment of this repo.
 # Fork PRs never receive OIDC tokens, so the public repo can't assume these roles.
 resource "aws_iam_role" "deploy" {
-  name               = "truenorth-github-deploy"
+  name = "truenorth-github-deploy"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Federated = local.oidc_arn }
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = {
         StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
-        StringLike   = {
+        StringLike = {
           "token.actions.githubusercontent.com:sub" = [for e in var.environments : "repo:${var.github_repo}:environment:${e}"]
         }
       }
@@ -137,10 +137,10 @@ resource "aws_iam_role_policy_attachment" "deploy_poweruser" {
 }
 
 resource "aws_iam_role_policy" "deploy_iam_scoped" {
-  name   = "truenorth-iam-scoped"
-  role   = aws_iam_role.deploy.id
+  name = "truenorth-iam-scoped"
+  role = aws_iam_role.deploy.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
         Sid    = "ManageTrueNorthRoles"
@@ -171,9 +171,9 @@ resource "aws_iam_role_policy" "deploy_iam_scoped" {
 
 # Plan role: PRs from branches in this repo get a read-only plan.
 resource "aws_iam_role" "plan" {
-  name               = "truenorth-github-plan"
+  name = "truenorth-github-plan"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Federated = local.oidc_arn }
@@ -195,10 +195,10 @@ resource "aws_iam_role_policy_attachment" "plan_readonly" {
 
 # ReadOnlyAccess can't read KMS-encrypted secrets/state or write the S3 lock file.
 resource "aws_iam_role_policy" "plan_state" {
-  name   = "truenorth-plan-state"
-  role   = aws_iam_role.plan.id
+  name = "truenorth-plan-state"
+  role = aws_iam_role.plan.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
         Effect   = "Allow"

@@ -16,7 +16,7 @@ resource "aws_sqs_queue" "worker" {
   visibility_timeout_seconds = 120
   receive_wait_time_seconds  = 20
   sqs_managed_sse_enabled    = true
-  redrive_policy             = jsonencode({
+  redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.worker_dlq.arn
     maxReceiveCount     = 5
   })
@@ -36,8 +36,8 @@ resource "aws_cloudwatch_event_target" "to_worker" {
 
 resource "aws_sqs_queue_policy" "worker" {
   queue_url = aws_sqs_queue.worker.id
-  policy    = jsonencode({
-    Version   = "2012-10-17"
+  policy = jsonencode({
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Service = "events.amazonaws.com" }

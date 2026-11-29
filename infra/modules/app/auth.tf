@@ -91,7 +91,7 @@ resource "aws_secretsmanager_secret" "cognito_web" {
 }
 
 resource "aws_secretsmanager_secret_version" "cognito_web" {
-  secret_id     = aws_secretsmanager_secret.cognito_web.id
+  secret_id = aws_secretsmanager_secret.cognito_web.id
   secret_string = jsonencode({
     clientId     = aws_cognito_user_pool_client.web.id
     clientSecret = aws_cognito_user_pool_client.web.client_secret

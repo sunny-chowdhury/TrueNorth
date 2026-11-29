@@ -39,10 +39,10 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
 }
 
 resource "aws_iam_role_policy" "execution_secrets" {
-  name   = "read-app-secrets"
-  role   = aws_iam_role.execution.id
+  name = "read-app-secrets"
+  role = aws_iam_role.execution.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
@@ -58,10 +58,10 @@ resource "aws_iam_role" "task" {
 }
 
 resource "aws_iam_role_policy" "task" {
-  name   = "app-access"
-  role   = aws_iam_role.task.id
+  name = "app-access"
+  role = aws_iam_role.task.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
         Sid    = "DynamoDB"
@@ -106,9 +106,9 @@ resource "aws_iam_role_policy" "task" {
 
 # Infrastructure role: lets Express Mode manage the ALB, target groups, SGs, certs, scaling.
 resource "aws_iam_role" "ecs_infrastructure" {
-  name               = "${local.name}-ecs-infrastructure"
+  name = "${local.name}-ecs-infrastructure"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Service = "ecs.amazonaws.com" }
@@ -231,15 +231,15 @@ resource "aws_ecs_task_definition" "worker" {
   }
 
   container_definitions = jsonencode([{
-    name             = "worker"
-    image            = var.api_image
-    essential        = true
-    command          = ["node", "apps/api/dist/worker.js"]
-    environment      = [for k, v in local.app_env : { name = k, value = v }]
-    secrets          = [for k, v in local.app_secrets : { name = k, valueFrom = v }]
+    name        = "worker"
+    image       = var.api_image
+    essential   = true
+    command     = ["node", "apps/api/dist/worker.js"]
+    environment = [for k, v in local.app_env : { name = k, value = v }]
+    secrets     = [for k, v in local.app_secrets : { name = k, valueFrom = v }]
     logConfiguration = {
       logDriver = "awslogs"
-      options   = {
+      options = {
         awslogs-group         = aws_cloudwatch_log_group.worker.name
         awslogs-region        = var.aws_region
         awslogs-stream-prefix = "worker"
