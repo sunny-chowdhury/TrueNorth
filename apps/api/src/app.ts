@@ -1,0 +1,60 @@
+import compression from 'compression';
+import cookieParser from 'cookie-parser';
+import express, { Router } from 'express';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import { DEFAULT_TEMPLATE } from '@truenorth/shared';
+import { authenticate, AuthedRequest, TokenVerifier, webClientOnly } from './middleware/auth';
+import { errorHandler } from './middleware/errorHandler';
+import { notFoundHandler } from './middleware/notFoundHandler';
+import { UserRepo } from './repo/users';
+import { logger } from './utils/logger';
+
+export interface AppDeps {
+  verify: TokenVerifier;
+  users: UserRepo;
+  version?: string;
+  minExtensionVersion?: string;
+}
+
+export function createApp(deps: AppDeps) {
+  const app = express();
+  app.disable('x-powered-by');
+  // CloudFront → ALB → task: trust the proxy chain for client IPs and secure cookies.
+  app.set('trust proxy', true);
+  app.use(helmet());
+  // Same-origin behind CloudFront (tech spec §11.5): no CORS middleware for the web app.
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+  app.use(compression());
+  if (process.env.NODE_ENV !== 'test') {
+    app.use(morgan('combined', { stream: { write: (m) => logger.info(m.trim()) } }));
+  }
+
+  // Express Mode's ALB health check target.
+  app.get('/health', (_req, res) => {
+    res.json({
+      status: 'healthy',
+      version: deps.version ?? 'dev',
+      minExtensionVersion: deps.minExtensionVersion ?? '0.0.0',
+      uptime: process.uptime(),
+    });
+  });
+
+  const v1 = Router();
+  v1.use(authenticate({ verify: deps.verify, users: deps.users }));
+
+  v1.get('/users/me', webClientOnly, (req: AuthedRequest, res) => {
+    const { user, activeRole } = req.auth!;
+    res.json({ user: { userId: user.userId, email: user.email, name: user.name, roles: user.roles }, activeRole });
+  });
+
+  v1.get('/journey/template', webClientOnly, (_req, res) => {
+    res.json(DEFAULT_TEMPLATE);
+  });
+
+  app.use('/api/v1', v1);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}
