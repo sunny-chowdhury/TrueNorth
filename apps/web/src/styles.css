@@ -59,6 +59,9 @@ h1 em, h2 em, .auth-visual-copy em { font-weight: 400; }
     linear-gradient(145deg, #a2bb9f, #d6ddc7 47%, #afc0aa);
 }
 .photo > img { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+.photo--hero > img { object-position: 50% 47%; }
+.photo--buyer > img { object-position: 33% 50%; }
+.photo--signin > img { object-position: 52% 45%; }
 .photo-label { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 5px; color: #29483b; background: #f5f6eb; border: 1px solid #e0e5d8; font-size: .84rem; font-weight: 700; }
 .hero-compass, .buyer-visual-icon { position: absolute; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 1px solid #eff4e7; color: #163b32; background: #ecf0e5cc; }
 .hero-compass { top: 22px; right: 22px; }

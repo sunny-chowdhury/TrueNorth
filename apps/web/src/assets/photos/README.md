@@ -1,11 +1,11 @@
-# Replace the photo placeholders
+# Site photos
 
-Add the following WebP files here. The site displays an intentional placeholder until each file is supplied.
+These WebP files were prepared from the supplied originals in `apps/web/public/hero-images`. Replace a WebP file to update its slot. The site displays a placeholder when a file is absent.
 
-| File | Placement | Suggested crop |
+| File | Placement | Original |
 | --- | --- | --- |
-| `hero.webp` | Wide marketing hero. Leave the bottom left clear for the journey card. | 5:4 |
-| `buyer.webp` | Buyer section. A home entrance or walkthrough works well. | 5:4 |
-| `signin.webp` | Sign-in side panel. The bottom has an overlaid heading. | 4:5 |
+| `hero.webp` | Marketing hero with the journey card over the lower left | `modern-living-room-w-fireplace.avif` |
+| `buyer.webp` | Buyer section | `people-at-home.avif` |
+| `signin.webp` | Sign-in panel with the heading over the bottom | `nook.avif` |
 
 The images are decorative, so the site uses empty alternative text. Keep each under 350 KB when practical. Vite includes the photos on the next build and assigns them versioned URLs.

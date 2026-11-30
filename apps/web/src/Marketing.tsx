@@ -28,7 +28,15 @@ export function PhotoSlot({ asset, position }: { asset: 'hero' | 'buyer' | 'sign
   const url = photos[`./assets/photos/${asset}.webp`];
   return (
     <div className={`photo photo--${asset}`} aria-hidden="true">
-      {url ? <img src={url} alt="" /> : <span className="photo-label"><Image size={16} /> {position} photo</span>}
+      {url ? (
+        <img
+          src={url}
+          alt=""
+          decoding="async"
+          fetchPriority={asset === 'hero' ? 'high' : undefined}
+          loading={asset === 'hero' ? 'eager' : 'lazy'}
+        />
+      ) : <span className="photo-label"><Image size={16} /> {position} photo</span>}
     </div>
   );
 }
