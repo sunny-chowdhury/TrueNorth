@@ -1,0 +1,246 @@
+.portal {
+  --portal-ink: #192846;
+  --portal-muted: #4d5b72;
+  --portal-bg: #f4f3ef;
+  --portal-panel: #fefefe;
+  --portal-border: #dfdcd2;
+  --portal-soft: #eceff3;
+  --portal-teal: #0e746d;
+  --portal-rust: #ad4918;
+  --portal-orange: #ec8954;
+  color: var(--portal-ink);
+  background: var(--portal-bg);
+  font-family: Inter, system-ui, sans-serif;
+  min-height: 100svh;
+}
+.portal .skip-link:not(:focus) { clip-path: inset(50%); }
+.portal-walkthrough { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; background: #e8edf3; color: #192846; border-bottom: 1px solid #ccd3de; padding: 9px 24px; font: 600 .88rem/1.3 system-ui, sans-serif; }
+.portal-walkthrough a { color: inherit; border-radius: 6px; padding: 5px 8px; }
+.portal-walkthrough a[aria-current] { background: #192846; color: #fff; text-decoration: none; }
+.portal-walkthrough a:last-child { margin-left: auto; }
+.portal h1, .portal h2, .portal h3 { font-family: inherit; font-weight: 700; letter-spacing: -.02em; }
+.portal h1 { font-size: clamp(1.55rem, 2.55vw, 1.93rem); line-height: 1.2; letter-spacing: -.035em; }
+.portal p { line-height: 1.45; }
+.portal-muted { color: var(--portal-muted); }
+.portal-panel { background: var(--portal-panel); border: 1px solid var(--portal-border); border-radius: 15px; min-width: 0; }
+.portal h2.portal-label, .portal .portal-label { color: var(--portal-muted); font-size: .835rem; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; line-height: 1.35; }
+.portal-sample { margin-left: .45rem; color: var(--portal-muted); font-size: .735rem; font-weight: 650; }
+.portal-intro { margin-bottom: 25px; }
+.portal-intro p { color: var(--portal-muted); font-size: .9rem; margin-bottom: 4px; }
+.portal-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.portal-brand { display: inline-flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; font-weight: 780; font-size: 1.2rem; letter-spacing: -.03em; white-space: nowrap; width: fit-content; }
+.portal-compass { display: inline-grid; place-items: center; width: 27px; height: 27px; border: 1.5px solid currentColor; border-radius: 50%; }
+.portal-compass::before { content: ''; width: 7px; height: 19px; background: linear-gradient(var(--portal-orange) 50%, currentColor 50%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.portal-avatar { display: inline-grid; place-items: center; flex: 0 0 auto; width: 35px; height: 35px; border-radius: 50%; background: var(--portal-ink); color: white; font-size: .78rem; font-weight: 750; }
+.portal-avatar--rust { background: var(--portal-rust); }
+.portal-avatar--blue { background: #3a5a8b; }
+.portal-avatar--purple { background: #69568e; }
+.portal-avatar--green { background: #286c60; }
+.portal-avatar--gold { background: #876b39; }
+.portal-count { display: inline-grid; place-items: center; min-width: 19px; padding: 0 5px; border-radius: 12px; color: #fff; background: var(--portal-rust); font-size: .72rem; font-weight: 760; }
+.portal-button, .portal-text-button, .portal-icon-button, .buyer-nav button, .realtor-nav button, .portal-sort button { cursor: pointer; color: inherit; font: inherit; }
+.portal-button { display: inline-flex; justify-content: center; align-items: center; border: 1px solid #cdc8bc; border-radius: 8px; padding: 8px 13px; background: var(--portal-panel); font-size: .845rem; min-height: 40px; line-height: 1.2; text-decoration: none; }
+.portal-button:hover { background: var(--portal-soft); }
+.portal-button--primary { background: var(--portal-ink); border-color: var(--portal-ink); color: white; font-weight: 720; }
+.portal-button--primary:hover { background: #293d61; }
+.portal-button--orange { background: var(--portal-orange); border-color: var(--portal-orange); color: #14223d; min-height: 48px; padding-inline: 22px; font-weight: 760; }
+.portal-button--orange:hover { background: #f5a471; }
+.portal-text-button { padding: 0; border: 0; background: transparent; font-size: .88rem; font-weight: 630; text-decoration: underline; text-underline-offset: 2px; }
+.portal-text-button:hover { color: var(--portal-teal); }
+.portal-icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--portal-border); background: var(--portal-panel); border-radius: 8px; }
+
+.buyer-chrome { display: flex; align-items: center; gap: clamp(14px, 2.5vw, 32px); padding: 0 24px; min-height: 63px; border-bottom: 1px solid var(--portal-border); background: var(--portal-panel); }
+.buyer-nav, .buyer-account { display: flex; align-items: center; gap: 5px; }
+.buyer-nav a, .buyer-nav button { display: inline-flex; align-items: center; gap: 5px; background: transparent; border: 0; text-decoration: none; border-radius: 8px; padding: 8px 13px; font-size: .9rem; line-height: 1.15; white-space: nowrap; }
+.buyer-nav a[aria-current], .buyer-nav a:hover, .buyer-nav button:hover { background: var(--portal-soft); }
+.buyer-nav a[aria-current] { font-weight: 730; }
+.buyer-account { margin-left: auto; gap: 10px; text-decoration: none; font-size: .85rem; white-space: nowrap; }
+.buyer-main { max-width: 1480px; margin-inline: auto; padding: 27px 24px 48px; }
+.buyer-journey { padding: 20px 22px 18px; margin-bottom: 23px; }
+.portal-journey-heading { margin-bottom: 12px; }
+.portal .portal-journey-heading .portal-label { font-size: .95rem; }
+.portal-steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.portal-steps li { min-width: 0; }
+.portal-step { display: flex; align-items: center; text-align: left; gap: 7px; width: 100%; min-height: 56px; padding: 6px 16px 6px 23px; border: 0; background: #e7e9ed; color: #344054; clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%, 15px 50%); font-size: clamp(.69rem, 1.1vw, .9rem); line-height: 1.15; font-weight: 620; }
+.portal-steps li:first-child .portal-step { padding-left: 14px; border-radius: 9px 0 0 9px; clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%); }
+.portal-steps li:last-child .portal-step { border-radius: 0 9px 9px 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 15px 50%); }
+.portal-step svg { flex-shrink: 0; }
+.portal-step:focus-visible { outline-offset: -5px; }
+.portal-step:hover { filter: brightness(.94); }
+.portal-step.is-complete { background: var(--portal-teal); color: white; font-weight: 730; }
+.portal-step[aria-current] { background: var(--portal-ink); color: white; font-weight: 780; }
+.portal-step small { display: block; color: #ffc49e; font-size: .66rem; text-transform: uppercase; letter-spacing: .035em; margin-bottom: 2px; }
+.portal-steps li > p { padding: 0 8px 0 4px; margin-top: 13px; color: var(--portal-muted); font-size: .775rem; }
+.portal-steps-mobile { display: none; }
+.buyer-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, 24.35%); gap: 23px; align-items: start; }
+.buyer-primary, .buyer-sidebar { min-width: 0; }
+.buyer-next { display: flex; align-items: center; justify-content: space-between; gap: 24px; background: var(--portal-ink); color: white; border-radius: 15px; padding: 22px 25px; min-height: 147px; }
+.buyer-next .portal-label { color: #ffc49e; margin-bottom: 6px; }
+.buyer-next h2 { font-size: clamp(1.1rem, 1.8vw, 1.42rem); line-height: 1.26; }
+.buyer-next h2 + p { color: #d5deed; font-size: .96rem; margin-top: 6px; }
+.buyer-next .portal-button { flex: 0 0 auto; }
+.buyer-homes { margin-top: 23px; scroll-margin-top: 12px; }
+.portal-feed-heading { margin-bottom: 12px; align-items: flex-end; flex-wrap: wrap; }
+.portal-feed-heading h2 { display: inline; font-size: 1.22rem; }
+.portal-feed-heading h2 + span { font-size: .84rem; color: var(--portal-muted); margin-left: 7px; }
+.portal-sort { display: flex; gap: 5px; flex-wrap: wrap; }
+.portal-sort button { border-radius: 20px; background: var(--portal-panel); border: 1px solid #cdc8bc; min-height: 30px; padding: 4px 11px; font-size: .81rem; }
+.portal-sort button[aria-pressed='true'] { color: white; background: var(--portal-ink); border-color: var(--portal-ink); }
+.buyer-listings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.buyer-listing { overflow: hidden; }
+.buyer-listing-photo { display: grid; position: relative; place-items: center; min-height: 150px; color: #4e4a41; font-size: .85rem; }
+.photo-tone-sand { background: #d8d2c1; }
+.photo-tone-sage { background: #cdd5cc; color: #3c483e; }
+.photo-tone-lavender { background: #d6d0df; color: #4c4558; }
+.buyer-new { position: absolute; top: 10px; left: 10px; color: white; background: var(--portal-rust); border-radius: 5px; padding: 2px 8px; font-size: .7rem; font-weight: 780; text-transform: uppercase; }
+.buyer-listing-info { padding: 12px 15px 15px; }
+.buyer-listing-info h3 { font-size: 1.28rem; line-height: 1.22; }
+.buyer-listing-info p { font-size: .83rem; line-height: 1.34; }
+.buyer-source { display: inline-block; margin-top: 9px; font-size: .83rem; font-weight: 700; }
+.buyer-listing-info .buyer-listing-reason { background: #e4f1ef; color: #075953; padding: 7px 8px; margin: 8px 0 10px; border-radius: 7px; font-size: .775rem; }
+.buyer-reactions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.buyer-reactions .portal-button { padding-inline: 2px; font-size: .79rem; }
+.buyer-reactions .portal-button[aria-pressed='true'] { background: var(--portal-ink); color: white; }
+.buyer-loved { display: flex; flex-wrap: wrap; gap: 6px; }
+.buyer-loved span, .buyer-loved button { background: #f8e6dc; color: #8b370e; border: 0; border-radius: 20px; padding: 4px 9px; line-height: 1.3; font-size: .78rem; font-weight: 700; }
+.buyer-sidebar { display: grid; gap: 15px; }
+.buyer-side-card { padding: 17px 18px; font-size: .86rem; }
+.buyer-side-card .portal-label { margin-bottom: 10px; }
+.buyer-realtor-identity { display: flex; align-items: center; gap: 12px; }
+.buyer-realtor-identity strong { font-size: .98rem; }
+.buyer-realtor-identity .portal-avatar { width: 47px; height: 47px; font-size: 1rem; }
+.buyer-realtor .portal-button { width: 100%; margin-top: 14px; border-color: var(--portal-ink); font-weight: 710; }
+.buyer-documents { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
+.buyer-documents li { display: flex; align-items: center; gap: 7px; line-height: 1.3; }
+.buyer-documents svg { color: var(--portal-teal); flex-shrink: 0; }
+.buyer-document-next { border-top: 1px solid var(--portal-border); margin-top: 12px; padding-top: 12px; color: var(--portal-muted); font-size: .82rem; }
+.buyer-document-next strong { color: var(--portal-ink); }
+.buyer-message { display: block; color: inherit; text-decoration: none; font: inherit; line-height: 1.45; }
+.buyer-message:hover strong { text-decoration: underline; }
+.buyer-message small { display: block; margin-top: 5px; color: var(--portal-muted); }
+.portal-messages-main { max-width: 1180px; margin-inline: auto; padding: 26px 24px; }
+.portal-messages-nav > a:not(.portal-brand) { font-size: .85rem; }
+
+.realtor-portal { display: grid; grid-template-columns: 201px minmax(0, 1fr); }
+.realtor-chrome { display: flex; flex-direction: column; padding: 19px 14px; color: white; background: var(--portal-ink); }
+.realtor-chrome .portal-brand { margin: 0 8px 20px; font-size: 1.12rem; }
+.realtor-chrome .portal-compass { width: 25px; height: 25px; }
+.realtor-nav { display: flex; flex-direction: column; gap: 4px; }
+.realtor-nav a, .realtor-nav button, .realtor-account { border: 0; background: transparent; text-decoration: none; color: #d4dcea; display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 9px 12px; text-align: left; border-radius: 8px; font-size: .88rem; min-height: 36px; }
+.realtor-nav a[aria-current], .realtor-nav a:hover, .realtor-nav button:hover, .realtor-account:hover { color: white; background: #374762; }
+.realtor-nav a[aria-current] { font-weight: 730; }
+.realtor-nav .portal-count { background: var(--portal-orange); color: var(--portal-ink); }
+.realtor-account { margin-top: 18px; }
+.realtor-main { padding: 27px 32px 42px; min-width: 0; }
+.realtor-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.realtor-intro .portal-text-button { flex-shrink: 0; }
+.realtor-week { padding: 13px 16px 14px; }
+.realtor-week ul { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 8px 0 0; padding: 0; }
+.realtor-week li { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 9px; background: #f1f0ed; font-size: .77rem; line-height: 1.25; min-height: 48px; }
+.realtor-week li.week-urgent { background: #fbe8df; }
+.realtor-week li.week-urgent strong { color: #893709; }
+.realtor-week li.week-closing { background: #e2f0ee; }
+.realtor-week li.week-closing strong { color: #065c56; }
+.realtor-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 20.2%); gap: 22px; margin-top: 22px; align-items: start; }
+.realtor-queue, .realtor-sidebar { display: grid; gap: 16px; min-width: 0; }
+.realtor-group > h2 { display: flex; align-items: center; gap: 8px; font-size: .86rem; letter-spacing: 0; margin-bottom: 7px; }
+.realtor-group > h2 span { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.realtor-group--deadlines > h2 { color: var(--portal-rust); }
+.realtor-group--signals > h2 { color: var(--portal-teal); }
+.realtor-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 13px 16px; }
+.realtor-item + .realtor-item, .realtor-show { border-top: 1px solid #edeae4; }
+.realtor-item .portal-avatar { width: 38px; height: 38px; }
+.realtor-item h3 { font-size: .94rem; line-height: 1.25; letter-spacing: -.01em; }
+.realtor-item p { color: var(--portal-muted); font-size: .83rem; margin-top: 2px; }
+.realtor-item p span { display: inline; border-radius: 6px; padding: 0 6px; background: var(--portal-soft); color: var(--portal-ink); font-weight: 660; white-space: nowrap; }
+.realtor-item-actions { display: flex; align-items: center; gap: 12px; }
+.realtor-show { width: 100%; padding: 8px 16px; text-align: left; }
+.realtor-also { display: flex; flex-wrap: wrap; gap: 6px; font-size: .85rem; color: var(--portal-muted); }
+.realtor-undo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 10px 14px; font-size: .85rem; }
+.realtor-side-card { padding: 15px 16px; font-size: .83rem; }
+.realtor-side-card > p { margin-top: 6px; }
+.realtor-pipeline { list-style: none; padding: 0; margin: 8px 0 10px; display: grid; gap: 6px; }
+.realtor-pipeline li { display: grid; grid-template-columns: minmax(94px, 1.1fr) minmax(0, 1fr) 1.4em; gap: 6px; align-items: center; }
+.realtor-pipeline-bar { display: block; height: 9px; min-width: 5px; border-radius: 6px; background: #9aa8be; }
+.realtor-pipeline li:nth-child(3) .realtor-pipeline-bar { background: var(--portal-ink); }
+.realtor-pipeline li:nth-child(5) .realtor-pipeline-bar { background: var(--portal-rust); }
+
+.portal-dialog { max-width: min(560px, calc(100% - 28px)); width: 100%; max-height: 80svh; overflow-y: auto; padding: 0; border: 1px solid var(--portal-border); border-radius: 15px; background: var(--portal-panel); color: var(--portal-ink); }
+.portal-dialog::backdrop { background: #19284680; }
+.portal-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 20px; border-bottom: 1px solid var(--portal-border); }
+.portal-dialog-header h2 { font-size: 1.3rem; }
+.portal-dialog-body { padding: 16px 20px 20px; display: grid; gap: 10px; font-size: .94rem; }
+.portal-dialog-body h3 { font-size: 1rem; }
+.portal-dialog-body ul, .portal-dialog-list, .portal-data { margin: 0; }
+.portal-dialog-body ul, .portal-dialog-list { padding-left: 1.3em; }
+.portal-dialog-body li { margin-bottom: 4px; }
+.portal-dialog-body summary { cursor: pointer; font-weight: 690; padding-block: 5px; }
+.portal-dialog-body details > * + * { margin-top: 8px; }
+.portal-dialog-body > .portal-button { justify-self: start; }
+.portal-data dt { font-weight: 690; }
+.portal-data dd { margin: 0 0 7px; }
+.portal-data > div { display: flex; justify-content: space-between; gap: 12px; }
+
+@media (max-width: 1100px) {
+  .buyer-listings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .realtor-main { padding-inline: 24px; }
+  .realtor-columns { grid-template-columns: minmax(0, 1fr) 204px; gap: 14px; }
+  .realtor-item { gap: 8px; padding-inline: 12px; }
+  .realtor-item-actions { gap: 5px; }
+}
+@media (max-width: 900px) {
+  .portal-steps { display: none; }
+  .portal-steps-mobile { display: block; }
+  .portal-steps-mobile summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; }
+  .portal-steps-mobile summary > span { flex: 1; min-width: 0; }
+  .portal-steps-mobile summary::-webkit-details-marker { display: none; }
+  .portal-steps-mobile summary small { display: block; color: var(--portal-muted); }
+  .portal-steps-mobile progress { display: block; width: 100%; height: 8px; border: 0; appearance: none; margin: 10px 0 0; border-radius: 6px; accent-color: var(--portal-teal); overflow: hidden; background: var(--portal-soft); }
+  .portal-steps-mobile progress::-webkit-progress-bar { background: var(--portal-soft); }
+  .portal-steps-mobile progress::-webkit-progress-value { background: var(--portal-teal); }
+  .portal-steps-mobile ol { display: grid; grid-template-columns: repeat(7, 124px); gap: 6px; overflow: auto; padding: 3px 0 10px; margin: 9px 0 0; list-style: none; }
+  .portal-steps-mobile .portal-step { clip-path: none; border-radius: 7px; padding: 7px; min-height: 44px; font-size: .77rem; }
+  .portal-steps-mobile li > p { margin-top: 5px; color: var(--portal-muted); font-size: .74rem; }
+  .realtor-portal { grid-template-columns: 156px minmax(0, 1fr); }
+  .realtor-columns { grid-template-columns: 1fr; }
+  .realtor-sidebar { grid-template-columns: 1fr 1fr; }
+  .realtor-week ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .buyer-chrome { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; padding: 10px 14px; }
+  .buyer-nav { grid-row: 2; grid-column: 1 / -1; flex-wrap: wrap; gap: 3px; }
+  .buyer-nav a, .buyer-nav button { font-size: .76rem; padding: 7px 6px; min-height: 36px; }
+  .buyer-main, .realtor-main { padding: 19px 14px 35px; }
+  .portal-messages-main { padding: 14px; }
+  .portal-messages-nav { display: flex; flex-wrap: wrap; }
+  .portal-intro { margin-bottom: 17px; }
+  .buyer-journey { padding: 15px; margin-bottom: 15px; }
+  .portal-journey-heading .portal-text-button { text-align: right; font-size: .75rem; }
+  .portal .portal-journey-heading .portal-label { font-size: .75rem; }
+  .buyer-columns { grid-template-columns: 1fr; gap: 15px; }
+  .buyer-next { display: grid; gap: 12px; padding: 15px; min-height: auto; }
+  .buyer-next .portal-button { justify-self: start; }
+  .buyer-homes { margin-top: 16px; }
+  .buyer-listings { gap: 8px; }
+  .buyer-listing-photo { min-height: 120px; }
+  .buyer-listing-info { padding: 9px; }
+  .buyer-sidebar { grid-template-columns: 1fr; }
+  .buyer-realtor { order: 1; }
+  .realtor-portal { grid-template-columns: 1fr; }
+  .realtor-chrome { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 14px; }
+  .realtor-chrome .portal-brand, .realtor-account { margin: 0; }
+  .realtor-account { grid-column: 2; grid-row: 1; }
+  .realtor-nav { grid-column: 1 / -1; flex-flow: row wrap; gap: 4px; }
+  .realtor-nav a, .realtor-nav button { justify-content: center; padding-inline: 7px; min-height: 36px; font-size: .76rem; }
+  .realtor-intro { flex-wrap: wrap; }
+  .realtor-week ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 430px) {
+  .buyer-listings, .realtor-sidebar { grid-template-columns: 1fr; }
+  .buyer-listing-photo { min-height: 135px; }
+  .realtor-item { grid-template-columns: auto minmax(0, 1fr); }
+  .realtor-item-actions { grid-column: 2; flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  .buyer-nav a, .buyer-nav button, .realtor-nav a, .realtor-nav button, .portal-sort button, .portal-button { min-height: 44px; }
+}

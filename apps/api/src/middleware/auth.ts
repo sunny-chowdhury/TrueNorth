@@ -24,18 +24,22 @@ export interface AuthedRequest extends Request {
 
 export type TokenVerifier = (token: string) => Promise<JWTPayload>;
 
-export function cognitoVerifier(opts: { issuer: string; clientIds: string[] }): TokenVerifier {
+const EXTENSION_SCOPE = 'truenorth/extension';
+
+export function cognitoVerifier(opts: { issuer: string; clientIds: string[]; extensionClientId?: string }): TokenVerifier {
   const jwks = createRemoteJWKSet(new URL(`${opts.issuer}/.well-known/jwks.json`));
   return async (token) => {
     const { payload } = await jwtVerify(token, jwks, { issuer: opts.issuer });
     // Cognito access tokens carry client_id (not aud) and token_use=access.
     if (payload.token_use !== 'access') throw new AppError('Access token required', 401, 'UNAUTHORIZED');
     if (!opts.clientIds.includes(payload.client_id as string)) throw new AppError('Unknown client', 401, 'UNAUTHORIZED');
+    const hasExtensionScope = String(payload.scope ?? '').split(' ').includes(EXTENSION_SCOPE);
+    if (hasExtensionScope !== (Boolean(opts.extensionClientId) && payload.client_id === opts.extensionClientId)) {
+      throw new AppError('Invalid extension scope for this client', 403, 'EXTENSION_SCOPE');
+    }
     return payload;
   };
 }
-
-const EXTENSION_SCOPE = 'truenorth/extension';
 
 export function authenticate(deps: { verify: TokenVerifier; users: UserRepo }) {
   return async (req: AuthedRequest, _res: Response, next: NextFunction) => {

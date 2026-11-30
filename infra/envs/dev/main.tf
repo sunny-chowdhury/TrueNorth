@@ -48,14 +48,20 @@ variable "alert_email" {
   default = ""
 }
 
+variable "extension_redirect_url" {
+  type    = string
+  default = ""
+}
+
 module "app" {
-  source               = "../../modules/app"
-  environment          = "dev"
-  api_image            = var.api_image
-  app_version          = var.app_version
-  google_client_id     = var.google_client_id
-  google_client_secret = var.google_client_secret
-  alert_email          = var.alert_email
+  source                 = "../../modules/app"
+  environment            = "dev"
+  api_image              = var.api_image
+  app_version            = var.app_version
+  google_client_id       = var.google_client_id
+  google_client_secret   = var.google_client_secret
+  alert_email            = var.alert_email
+  extension_redirect_url = var.extension_redirect_url
 }
 
 output "app" {

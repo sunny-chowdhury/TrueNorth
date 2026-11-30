@@ -125,22 +125,23 @@ resource "aws_iam_role_policy_attachment" "ecs_infrastructure" {
 locals {
   # Env contract read by apps/api (src/index.ts, src/worker.ts).
   app_env = {
-    NODE_ENV              = "production"
-    APP_ENV               = var.environment
-    APP_VERSION           = var.app_version
-    PORT                  = "4000"
-    LOG_LEVEL             = "info"
-    AWS_REGION            = var.aws_region
-    TABLE_MAIN            = aws_dynamodb_table.main.name
-    TABLE_MESSAGES        = aws_dynamodb_table.messages.name
-    TABLE_AUDIT           = aws_dynamodb_table.audit.name
-    S3_BUCKET_UPLOADS     = aws_s3_bucket.uploads.bucket
-    EVENT_BUS_NAME        = aws_cloudwatch_event_bus.main.name
-    WORKER_QUEUE_URLS     = aws_sqs_queue.worker.url
-    MIN_EXTENSION_VERSION = "0.0.0"
-    COGNITO_USER_POOL_ID  = aws_cognito_user_pool.main.id
-    COGNITO_ISSUER        = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
-    COGNITO_DOMAIN        = "${aws_cognito_user_pool_domain.main.domain}.auth.${var.aws_region}.amazoncognito.com"
+    NODE_ENV                    = "production"
+    APP_ENV                     = var.environment
+    APP_VERSION                 = var.app_version
+    PORT                        = "4000"
+    LOG_LEVEL                   = "info"
+    AWS_REGION                  = var.aws_region
+    TABLE_MAIN                  = aws_dynamodb_table.main.name
+    TABLE_MESSAGES              = aws_dynamodb_table.messages.name
+    TABLE_AUDIT                 = aws_dynamodb_table.audit.name
+    S3_BUCKET_UPLOADS           = aws_s3_bucket.uploads.bucket
+    EVENT_BUS_NAME              = aws_cloudwatch_event_bus.main.name
+    WORKER_QUEUE_URLS           = aws_sqs_queue.worker.url
+    MIN_EXTENSION_VERSION       = "0.0.0"
+    COGNITO_USER_POOL_ID        = aws_cognito_user_pool.main.id
+    COGNITO_ISSUER              = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
+    COGNITO_DOMAIN              = "${aws_cognito_user_pool_domain.main.domain}.auth.${var.aws_region}.amazoncognito.com"
+    COGNITO_EXTENSION_CLIENT_ID = one(aws_cognito_user_pool_client.extension[*].id) == null ? "" : one(aws_cognito_user_pool_client.extension[*].id)
   }
   app_secrets = {
     COGNITO_CLIENT_ID     = "${aws_secretsmanager_secret.cognito_web.arn}:clientId::"

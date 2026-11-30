@@ -22,6 +22,10 @@ output "cognito_web_client_id" {
   value = aws_cognito_user_pool_client.web.id
 }
 
+output "cognito_extension_client_id" {
+  value = one(aws_cognito_user_pool_client.extension[*].id)
+}
+
 output "cognito_domain" {
   value = "${aws_cognito_user_pool_domain.main.domain}.auth.${var.aws_region}.amazoncognito.com"
 }

@@ -89,6 +89,47 @@ resource "aws_cognito_user_pool_client" "web" {
   depends_on = [aws_cognito_identity_provider.google]
 }
 
+# The Chrome callback is specific to the installed extension ID.
+locals {
+  extension_enabled = local.google_on && var.extension_redirect_url != ""
+}
+
+resource "aws_cognito_resource_server" "extension" {
+  count        = local.extension_enabled ? 1 : 0
+  identifier   = "truenorth"
+  name         = "TrueNorth API"
+  user_pool_id = aws_cognito_user_pool.main.id
+
+  scope {
+    scope_name        = "extension"
+    scope_description = "Send listings to actively paired Buyers"
+  }
+}
+
+resource "aws_cognito_user_pool_client" "extension" {
+  count           = local.extension_enabled ? 1 : 0
+  name            = "${local.name}-extension"
+  user_pool_id    = aws_cognito_user_pool.main.id
+  generate_secret = false
+
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  allowed_oauth_scopes                 = aws_cognito_resource_server.extension[0].scope_identifiers
+  supported_identity_providers         = ["Google"]
+  callback_urls                        = [var.extension_redirect_url]
+  explicit_auth_flows                  = []
+
+  access_token_validity = 15
+  token_validity_units {
+    access_token = "minutes"
+  }
+
+  enable_token_revocation       = true
+  prevent_user_existence_errors = "ENABLED"
+
+  depends_on = [aws_cognito_identity_provider.google]
+}
+
 # Client id + secret go through Secrets Manager so the API service only needs the
 # secret's ARN. That breaks the cycle Cognito callback URL → CloudFront → API origin → Cognito.
 resource "aws_secretsmanager_secret" "cognito_web" {

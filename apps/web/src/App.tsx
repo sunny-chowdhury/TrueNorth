@@ -1,9 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CircleCheck, Compass, LoaderCircle } from 'lucide-react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { Brand } from './Brand';
 import { Marketing, PhotoSlot } from './Marketing';
+import { BuyerHome } from './portal/BuyerHome';
+import { PortalMessages } from './portal/PortalMessages';
+import { RealtorToday } from './portal/RealtorToday';
 import { authEnabled, beginSignIn, finishSignIn, type Intent, refreshSession, type Session, SessionError, signOut } from './session';
+import './portal/portal.css';
 
 const messages = {
   expired: 'Your sign-in session expired. Please try again.',
@@ -11,6 +15,29 @@ const messages = {
   unavailable: 'We couldn’t sign you in. Please try again in a moment.',
   inactive: 'This account is inactive. Contact the person who invited you for help.',
 };
+
+const portals = {
+  buyer: { path: '/buyer/home', role: 'BUYER', label: 'Buyer Home' },
+  realtor: { path: '/realtor/today', role: 'REALTOR', label: 'Realtor Today' },
+} as const;
+const previewEnabled = import.meta.env.DEV || import.meta.env.VITE_APP_ENV === 'dev';
+
+function Walkthrough() {
+  return <>
+    <nav className="portal-walkthrough" aria-label="Portal walkthrough">
+      <strong>TrueNorth walkthrough</strong>
+      <NavLink to="/preview/buyer">Buyer Home</NavLink>
+      <NavLink to="/preview/realtor">Realtor Today</NavLink>
+      <Link to="/">Marketing site</Link>
+    </nav>
+    <Outlet />
+  </>;
+}
+
+function landing(session: Session, intent?: Intent) {
+  if (intent && session.user.roles.includes(portals[intent].role)) return portals[intent].path;
+  return Object.values(portals).find(({ role }) => session.user.roles.includes(role))?.path ?? '/account';
+}
 
 function GoogleMark() {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.7h11a9.3 9.3 0 0 1-4.1 6.1v5h6.6c3.9-3.6 6.1-8.7 6.1-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.2-1.8 13.5-4.8l-6.6-5A12.4 12.4 0 0 1 24 36c-5.3 0-9.8-3.5-11.4-8.3H5.8v5.2A20.3 20.3 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.7a12.1 12.1 0 0 1 0-7.4v-5.2H5.8a20 20 0 0 0 0 17.8l6.8-5.2Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3l5.8-5.7A19.5 19.5 0 0 0 24 4 20.3 20.3 0 0 0 5.8 15.1l6.8 5.2C14.2 15.5 18.7 12 24 12Z"/></svg>;
@@ -62,15 +89,15 @@ function SignIn({ intent }: { intent?: Intent }) {
 function Callback({ onSignIn }: { onSignIn: (session: Session) => void }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const request = useRef<Promise<Session>>();
+  const request = useRef<ReturnType<typeof finishSignIn>>();
   const [error, setError] = useState<keyof typeof messages>();
   useEffect(() => {
     let active = true;
     request.current ??= finishSignIn(location.search);
-    request.current.then((session) => {
+    request.current.then(({ session, intent }) => {
       if (!active) return;
       onSignIn(session);
-      navigate('/account', { replace: true });
+      navigate(landing(session, intent), { replace: true });
     }, (failure: unknown) => {
       if (active) setError(failure instanceof SessionError ? failure.reason : 'unavailable');
     });
@@ -82,23 +109,41 @@ function Callback({ onSignIn }: { onSignIn: (session: Session) => void }) {
   </AuthLayout>;
 }
 
-function Account({ session, onSession }: { session: Session | null; onSession: (value: Session | null) => void }) {
+function SessionBoundary({ session, onSession }: { session: Session | null; onSession: (value: Session | null) => void }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [failed, setFailed] = useState(false);
-  const [ending, setEnding] = useState(false);
+  const loginPath = pathname.startsWith('/buyer') ? '/login/buyer' : pathname.startsWith('/realtor') ? '/login/realtor' : '/login';
   useEffect(() => {
     let active = true;
     setFailed(false);
     function update() {
       refreshSession().then((value) => { if (active) onSession(value); }, (error: unknown) => {
         if (!active) return;
-        if (error instanceof SessionError && (error.reason === 'expired' || error.reason === 'inactive')) navigate('/login', { replace: true });
-        else setFailed(true);
+        if (error instanceof SessionError && (error.reason === 'expired' || error.reason === 'inactive')) {
+          onSession(null);
+          navigate(loginPath, { replace: true });
+        } else setFailed(true);
       });
     }
     const timer = window.setTimeout(update, session ? Math.max(5, session.expiresIn - 60) * 1000 : 0);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [session, onSession, navigate]);
+  }, [session, onSession, navigate, loginPath]);
+  if (failed) return <AuthLayout title="Session unavailable"><h1>Session unavailable</h1><p className="auth-description" role="alert">{messages.unavailable}</p><Link className="button button-primary" to={loginPath} replace>Back to sign in</Link></AuthLayout>;
+  if (session) return <Outlet context={session} />;
+  return <AuthLayout title="Checking your session"><div role="status"><LoaderCircle className="spinner" size={29} aria-hidden="true" /><h1>Checking your session…</h1></div></AuthLayout>;
+}
+
+function PortalAccess({ intent, children }: { intent: Intent; children: (session: Session) => ReactNode }) {
+  const session = useOutletContext<Session>();
+  return session.user.roles.includes(portals[intent].role) ? children(session) : <Navigate to={landing(session)} replace />;
+}
+
+function Account({ onSession }: { onSession: (value: Session | null) => void }) {
+  const session = useOutletContext<Session>();
+  const navigate = useNavigate();
+  const [failed, setFailed] = useState(false);
+  const [ending, setEnding] = useState(false);
   async function endSession() {
     setEnding(true);
     setFailed(false);
@@ -111,15 +156,15 @@ function Account({ session, onSession }: { session: Session | null; onSession: (
       setFailed(true);
     }
   }
-  return <AuthLayout title={session ? 'Account' : 'Checking your session'}>
-    {session ? <>
+  return <AuthLayout title="Account">
       <CircleCheck className="account-check" size={32} strokeWidth={1.7} aria-hidden="true" />
       <h1>You’re signed in.</h1>
-      <p className="auth-description">Signed in as <strong>{session.user.email}</strong>. The TrueNorth workspace is coming soon.</p>
-      <button type="button" className="button button-outline" onClick={endSession} disabled={ending}>{ending ? 'Signing out…' : 'Sign out'}</button>
+      <p className="auth-description">Signed in as <strong>{session.user.email}</strong>.</p>
+      <div className="actions">
+        {Object.values(portals).filter(({ role }) => session.user.roles.includes(role)).map(({ path, label }) => <Link className="button button-primary" to={path} key={path}>{label}</Link>)}
+        <button type="button" className="button button-outline" onClick={endSession} disabled={ending}>{ending ? 'Signing out…' : 'Sign out'}</button>
+      </div>
       {failed && <p className="auth-status" role="alert">We couldn’t reach the sign-in service. Please try again.</p>}
-    </> : failed ? <><h1>Session unavailable</h1><p className="auth-description" role="alert">{messages.unavailable}</p><Link className="button button-primary" to="/login" replace>Back to sign in</Link></>
-      : <div role="status"><LoaderCircle className="spinner" size={29} aria-hidden="true" /><h1>Checking your session…</h1></div>}
   </AuthLayout>;
 }
 
@@ -142,7 +187,20 @@ export function App() {
     <Route path="/login/realtor" element={<SignIn key="realtor" intent="realtor" />} />
     <Route path="/signup/realtor" element={<Navigate to="/login/realtor" replace />} />
     <Route path="/auth/callback" element={<Callback onSignIn={setSession} />} />
-    <Route path="/account" element={<Account session={session} onSession={setSession} />} />
+    {previewEnabled && <Route path="/preview" element={<Walkthrough />}>
+      <Route index element={<Navigate to="/preview/buyer" replace />} />
+      <Route path="buyer" element={<BuyerHome />} />
+      <Route path="realtor" element={<RealtorToday preview />} />
+    </Route>}
+    <Route element={<SessionBoundary session={session} onSession={setSession} />}>
+      <Route path="/account" element={<Account onSession={setSession} />} />
+      <Route path="/buyer" element={<Navigate to={portals.buyer.path} replace />} />
+      <Route path="/buyer/home" element={<PortalAccess intent="buyer">{({ accessToken }) => <BuyerHome accessToken={accessToken} />}</PortalAccess>} />
+      <Route path="/buyer/messages" element={<PortalAccess intent="buyer">{({ accessToken }) => <PortalMessages accessToken={accessToken} role="BUYER" />}</PortalAccess>} />
+      <Route path="/realtor" element={<Navigate to={portals.realtor.path} replace />} />
+      <Route path="/realtor/today" element={<PortalAccess intent="realtor">{() => <RealtorToday />}</PortalAccess>} />
+      <Route path="/realtor/messages" element={<PortalAccess intent="realtor">{({ accessToken }) => <PortalMessages accessToken={accessToken} role="REALTOR" />}</PortalAccess>} />
+    </Route>
     <Route path="*" element={<AuthLayout title="Page not found"><h1>Page not found</h1><p className="auth-description">Check the link or return to TrueNorth.</p><Link className="button button-primary" to="/">TrueNorth home</Link></AuthLayout>} />
   </Routes>;
 }

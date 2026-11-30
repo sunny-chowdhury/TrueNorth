@@ -9,6 +9,10 @@ import { authenticate, AuthedRequest, TokenVerifier, webClientOnly } from './mid
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { UserRepo } from './repo/users';
+import { type MessagingRepo } from './repo/messaging';
+import { messagingRouter } from './routes/messaging';
+import { ZillowFeedRepo } from './repo/zillowFeed';
+import { createZillowFeedRouter } from './routes/zillowFeed';
 import { logger } from './utils/logger';
 
 export interface AppDeps {
@@ -17,6 +21,8 @@ export interface AppDeps {
   version?: string;
   minExtensionVersion?: string;
   session?: Omit<AuthSessionDependencies, 'verify' | 'users'>;
+  messaging?: MessagingRepo;
+  zillowFeed?: ZillowFeedRepo;
 }
 
 export function createApp(deps: AppDeps) {
@@ -46,6 +52,8 @@ export function createApp(deps: AppDeps) {
   const v1 = Router();
   if (deps.session) v1.use('/auth', authSessionRouter({ ...deps.session, verify: deps.verify, users: deps.users }));
   v1.use(authenticate({ verify: deps.verify, users: deps.users }));
+  if (deps.messaging) v1.use('/threads', messagingRouter(deps.messaging));
+  if (deps.zillowFeed) v1.use(createZillowFeedRouter(deps.zillowFeed));
 
   v1.get('/users/me', webClientOnly, (req: AuthedRequest, res) => {
     const { user, activeRole } = req.auth!;

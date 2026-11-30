@@ -20,6 +20,7 @@ export const keys = {
   firmMember: (firmId: string, userId: string): Key => ({ PK: `FIRM#${firmId}`, SK: `MEMBER#${userId}` }),
   firmMemberByUser: (userId: string, firmId: string): Gsi1 => ({ GSI1PK: `USER#${userId}`, GSI1SK: `FIRM#${firmId}` }),
   realtor: (realtorId: string): Key => ({ PK: `REALTOR#${realtorId}`, SK: 'PROFILE' }),
+  realtorByUser: (userId: string, realtorId: string): Gsi1 => ({ GSI1PK: `USER#${userId}`, GSI1SK: `REALTOR#${realtorId}` }),
 
   // Households
   household: (householdId: string): Key => ({ PK: `HH#${householdId}`, SK: 'PROFILE' }),
@@ -71,6 +72,15 @@ export const keys = {
   prefsCurrent: (householdId: string): Key => ({ PK: `HH#${householdId}`, SK: 'PREFS#CURRENT' }),
   prefsVersion: (householdId: string, version: number): Key => ({ PK: `HH#${householdId}`, SK: `PREFS#V#${pad(version)}` }),
 
+  // Messages table
+  thread: (threadId: string): Key => ({ PK: `THREAD#${threadId}`, SK: 'META' }),
+  threadByHousehold: (householdId: string, threadId: string): Key => ({ PK: `HH#${householdId}`, SK: `THREADIDX#${threadId}` }),
+  threadRead: (userId: string, threadId: string): Key => ({ PK: `USER#${userId}`, SK: `THREADREAD#${threadId}` }),
+  message: (threadId: string, messageId: string): Key => ({ PK: `THREAD#${threadId}`, SK: `MSG#${messageId}` }),
+  messageDedup: (threadId: string, senderId: string, clientMsgId: string): Key => ({
+    PK: `THREAD#${threadId}`, SK: `MSGDEDUP#${senderId}#${clientMsgId}`,
+  }),
+
   // Config
   platformConfig: (): Key => ({ PK: 'PLATFORM#CONFIG', SK: 'METADATA' }),
 } as const;
@@ -86,4 +96,7 @@ export const prefixes = {
   attention: 'ATTN#',
   keyDates: 'KEYDATE#',
   households: 'HH#',
+  householdMembers: 'MEMBER#',
+  realtors: 'REALTOR#',
+  messages: 'MSG#',
 } as const;

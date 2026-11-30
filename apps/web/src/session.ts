@@ -69,7 +69,7 @@ async function callSession(endpoint: string, data?: object) {
   return response;
 }
 
-export async function finishSignIn(search: string): Promise<Session> {
+export async function finishSignIn(search: string): Promise<{ session: Session; intent?: Intent }> {
   const query = new URLSearchParams(search);
   const raw = sessionStorage.getItem(ATTEMPT_KEY);
   sessionStorage.removeItem(ATTEMPT_KEY);
@@ -82,7 +82,7 @@ export async function finishSignIn(search: string): Promise<Session> {
   const code = query.get('code');
   if (!code) throw new SessionError('expired');
   const response = await callSession('google', { code, redirectUri: callbackUri(), codeVerifier: attempt.verifier, nonce: attempt.nonce, intent: attempt.intent });
-  return response.json();
+  return { session: await response.json() as Session, intent: attempt.intent };
 }
 
 function withSessionLock<T>(action: () => Promise<T>) {

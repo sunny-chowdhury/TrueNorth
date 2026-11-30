@@ -31,6 +31,17 @@ variable "google_client_secret" {
   sensitive = true
 }
 
+variable "extension_redirect_url" {
+  description = "Exact Chrome identity callback for the unpacked extension. Empty disables the OAuth client."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.extension_redirect_url == "" || can(regex("^https://[a-p]{32}\\.chromiumapp\\.org/$", var.extension_redirect_url))
+    error_message = "Use https://<32-character extension ID>.chromiumapp.org/."
+  }
+}
+
 variable "alert_email" {
   description = "Optional email for alarms (confirm the SNS subscription email)"
   type        = string

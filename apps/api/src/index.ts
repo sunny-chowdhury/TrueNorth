@@ -2,6 +2,8 @@ import 'dotenv/config';
 import { createApp } from './app';
 import { cognitoVerifier } from './middleware/auth';
 import { createDynamoUserRepo } from './repo/users';
+import { createDynamoMessagingRepo } from './repo/messaging';
+import { createDynamoZillowFeedRepo } from './repo/zillowFeed';
 import { logger } from './utils/logger';
 
 function required(name: string): string {
@@ -12,13 +14,18 @@ function required(name: string): string {
 
 const issuer = required('COGNITO_ISSUER');
 const clientId = required('COGNITO_CLIENT_ID');
+const extensionClientId = process.env.COGNITO_EXTENSION_CLIENT_ID || undefined;
+const mainTable = required('TABLE_MAIN');
 const isSessionConfigured = process.env.APP_ORIGIN && process.env.COGNITO_DOMAIN && process.env.COGNITO_CLIENT_SECRET;
 const app = createApp({
   verify: cognitoVerifier({
     issuer,
-    clientIds: [clientId, process.env.COGNITO_EXTENSION_CLIENT_ID].filter(Boolean) as string[],
+    clientIds: extensionClientId ? [clientId, extensionClientId] : [clientId],
+    extensionClientId,
   }),
-  users: createDynamoUserRepo({ tableName: required('TABLE_MAIN') }),
+  users: createDynamoUserRepo({ tableName: mainTable }),
+  messaging: process.env.TABLE_MESSAGES ? createDynamoMessagingRepo({ mainTable, messagesTable: process.env.TABLE_MESSAGES }) : undefined,
+  zillowFeed: createDynamoZillowFeedRepo({ tableName: mainTable }),
   session: isSessionConfigured ? {
     issuer,
     clientId,
