@@ -145,6 +145,7 @@ locals {
   app_secrets = {
     COGNITO_CLIENT_ID     = "${aws_secretsmanager_secret.cognito_web.arn}:clientId::"
     COGNITO_CLIENT_SECRET = "${aws_secretsmanager_secret.cognito_web.arn}:clientSecret::"
+    APP_ORIGIN            = "${aws_secretsmanager_secret.cognito_web.arn}:appOrigin::"
   }
 }
 

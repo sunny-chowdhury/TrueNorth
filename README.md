@@ -11,7 +11,7 @@ A web portal where a Realtor and their home buyers work together **from search t
 ```
 apps/
   api/          Express API + SQS worker (one container image, two commands) on ECS Fargate
-  web/          React SPA (coming in M0/M1)
+  web/          React SPA with public marketing and Buyer/Realtor Google sign-in
   extension/    Chrome MV3 listing-capture extension (M2)
 packages/
   shared/       Types, Zod schemas, DynamoDB key builders, listing identity, journey engine
@@ -36,9 +36,16 @@ npm run dev --workspace=@truenorth/api
 curl localhost:4000/health
 ```
 
+Run the marketing and sign-in screens locally with `npm run dev --workspace=@truenorth/web`.
+Vite serves them on `http://localhost:5173` and proxies `/api` to port 4000.
+Google sign-in requires the configured Cognito client and API environment described in
+[Deploying True North](docs/DEPLOY.md). The preview ends on an account confirmation screen.
+Image filenames and placement are documented in [the photo placeholders](apps/web/src/assets/photos/README.md).
+
 ## Deploying
 
 GitHub Actions deploys `main` to `dev`, then `demo`, using OIDC (no AWS keys in GitHub).
+Dispatching Deploy on a feature branch publishes that branch to `dev` only.
 One-time bootstrap and repo settings: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Milestones

@@ -10,12 +10,22 @@ function required(name: string): string {
   return v;
 }
 
+const issuer = required('COGNITO_ISSUER');
+const clientId = required('COGNITO_CLIENT_ID');
+const isSessionConfigured = process.env.APP_ORIGIN && process.env.COGNITO_DOMAIN && process.env.COGNITO_CLIENT_SECRET;
 const app = createApp({
   verify: cognitoVerifier({
-    issuer: required('COGNITO_ISSUER'),
-    clientIds: [required('COGNITO_CLIENT_ID'), process.env.COGNITO_EXTENSION_CLIENT_ID].filter(Boolean) as string[],
+    issuer,
+    clientIds: [clientId, process.env.COGNITO_EXTENSION_CLIENT_ID].filter(Boolean) as string[],
   }),
   users: createDynamoUserRepo({ tableName: required('TABLE_MAIN') }),
+  session: isSessionConfigured ? {
+    issuer,
+    clientId,
+    clientSecret: required('COGNITO_CLIENT_SECRET'),
+    domain: required('COGNITO_DOMAIN'),
+    origin: required('APP_ORIGIN'),
+  } : undefined,
   version: process.env.APP_VERSION,
   minExtensionVersion: process.env.MIN_EXTENSION_VERSION,
 });

@@ -1,7 +1,6 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
-import { keys, UserRole } from '@truenorth/shared';
-import { ulid } from 'ulid';
+import { keys, sha256Hex, UserRole } from '@truenorth/shared';
 
 export interface UserRecord {
   userId: string;
@@ -20,16 +19,28 @@ export interface UserRecord {
  */
 export interface UserRepo {
   findByCognitoSub(sub: string): Promise<UserRecord | null>;
-  createFromIdToken(input: { sub: string; email: string; name?: string }): Promise<UserRecord>;
+  createFromIdToken(input: { sub: string; email: string; name?: string; initialRole?: 'BUYER' | 'REALTOR' }): Promise<UserRecord>;
 }
 
 export function createDynamoUserRepo(opts: { tableName: string; client?: DynamoDBDocumentClient }): UserRepo {
   const doc = opts.client ?? DynamoDBDocumentClient.from(new DynamoDBClient({}), {
     marshallOptions: { removeUndefinedValues: true },
   });
+  // A stable key converges concurrent first logins. The GSI lookup still supports existing user IDs.
+  const identityId = (sub: string) => sha256Hex(`cognito:${sub}`);
+  async function readUser(userId: string): Promise<UserRecord | null> {
+    const result = await doc.send(new GetCommand({
+      TableName: opts.tableName,
+      Key: keys.user(userId),
+      ConsistentRead: true,
+    }));
+    return (result.Item as UserRecord | undefined) ?? null;
+  }
 
   return {
     async findByCognitoSub(sub) {
+      const direct = await readUser(identityId(sub));
+      if (direct) return direct;
       const found = await doc.send(new QueryCommand({
         TableName: opts.tableName,
         IndexName: 'GSI2',
@@ -38,27 +49,29 @@ export function createDynamoUserRepo(opts: { tableName: string; client?: DynamoD
         Limit: 1,
       }));
       const hit = found.Items?.[0];
-      if (hit) {
-        const full = await doc.send(new GetCommand({ TableName: opts.tableName, Key: keys.user(hit.userId as string) }));
-        if (full.Item) return full.Item as UserRecord;
-      }
-      return null;
+      return hit ? readUser(hit.userId as string) : null;
     },
 
-    async createFromIdToken({ sub, email, name }) {
-      // First authenticated call: create the user. Default role BUYER (tech spec §3.2);
-      // Realtor role is granted by the /signup/realtor onboarding flow, ADMIN only by an Admin.
-      const userId = ulid();
+    async createFromIdToken({ sub, email, name, initialRole = 'BUYER' }) {
+      const userId = identityId(sub);
       const record: UserRecord = {
         userId, cognitoSub: sub, email: email.toLowerCase(), name,
-        roles: ['BUYER'], status: 'active', createdAt: new Date().toISOString(),
+        roles: [initialRole], status: 'active', createdAt: new Date().toISOString(),
       };
-      await doc.send(new PutCommand({
-        TableName: opts.tableName,
-        Item: { ...keys.user(userId), ...keys.userByEmail(email, userId), ...keys.userByCognitoSub(sub, userId), ...record },
-        ConditionExpression: 'attribute_not_exists(PK)',
-      }));
-      return record;
+      try {
+        await doc.send(new PutCommand({
+          TableName: opts.tableName,
+          Item: { ...keys.user(userId), ...keys.userByEmail(email, userId), ...keys.userByCognitoSub(sub, userId), ...record },
+          ConditionExpression: 'attribute_not_exists(PK)',
+        }));
+        return record;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'ConditionalCheckFailedException') {
+          const concurrentUser = await readUser(userId);
+          if (concurrentUser) return concurrentUser;
+        }
+        throw error;
+      }
     },
   };
 }

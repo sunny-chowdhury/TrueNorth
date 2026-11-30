@@ -52,7 +52,7 @@ jobs:
         id: out
         run: |
           terraform -chdir=$TF_DIR output -json app > app.json
-          for k in app_url static_bucket cloudfront_distribution_id cognito_domain cognito_web_client_id; do
+          for k in app_url static_bucket cloudfront_distribution_id cognito_domain cognito_web_client_id google_sign_in_enabled; do
             echo "$k=$(jq -r ".$k" app.json)" >> "$GITHUB_OUTPUT"
           done
 
@@ -73,6 +73,7 @@ jobs:
           VITE_APP_ENV: ${{ inputs.environment }}
           VITE_COGNITO_DOMAIN: ${{ steps.out.outputs.cognito_domain }}
           VITE_COGNITO_CLIENT_ID: ${{ steps.out.outputs.cognito_web_client_id }}
+          VITE_GOOGLE_SIGN_IN_ENABLED: ${{ steps.out.outputs.google_sign_in_enabled }}
         run: |
           npm ci
           npm run build --workspace=@truenorth/shared

@@ -4,6 +4,7 @@ import express, { Router } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { DEFAULT_TEMPLATE } from '@truenorth/shared';
+import { authSessionRouter, AuthSessionDependencies } from './authSession';
 import { authenticate, AuthedRequest, TokenVerifier, webClientOnly } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
@@ -15,6 +16,7 @@ export interface AppDeps {
   users: UserRepo;
   version?: string;
   minExtensionVersion?: string;
+  session?: Omit<AuthSessionDependencies, 'verify' | 'users'>;
 }
 
 export function createApp(deps: AppDeps) {
@@ -42,6 +44,7 @@ export function createApp(deps: AppDeps) {
   });
 
   const v1 = Router();
+  if (deps.session) v1.use('/auth', authSessionRouter({ ...deps.session, verify: deps.verify, users: deps.users }));
   v1.use(authenticate({ verify: deps.verify, users: deps.users }));
 
   v1.get('/users/me', webClientOnly, (req: AuthedRequest, res) => {

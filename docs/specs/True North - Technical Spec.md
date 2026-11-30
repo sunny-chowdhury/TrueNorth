@@ -270,8 +270,8 @@ Conventions follow Sustain: REST, `/api/v1`, JSON, cursor pagination (`limit`, `
 ### 5.1 Auth & Users
 ```
 GET   /health                        public
-POST  /auth/google                   public   { code, redirectUri, codeVerifier } → server-side code exchange (confidential client); sets refresh cookie; returns access/id token + user
-POST  /auth/refresh                  cookie   reads __Secure-tn_rt; returns new access/id token; rotates refresh cookie
+POST  /auth/google                   public   { code, redirectUri, codeVerifier, nonce, intent? } → server-side code exchange (confidential client); sets refresh cookie; returns access token + user
+POST  /auth/refresh                  cookie   reads __Secure-tn_rt; returns new access token + user; rotates refresh cookie
 POST  /auth/logout                   auth     Cognito RevokeToken + clear cookie
 POST  /realtime/ticket               auth     single-use WebSocket ticket (30 s)
 POST  /auth/extension/token          public   PKCE code exchange for extension (see 7.2)
@@ -567,9 +567,9 @@ Embedded provider iframe (CSP `frame-src` limited to provider domain) with a pos
 
 ### 11.5 Token handling (decided: refresh-cookie pattern)
 - **Single origin:** SPA and API share one domain; CloudFront routes `/api/*` to the Express-Mode ALB. No CORS for the web app.
-- **Login:** SPA runs Authorization Code + PKCE against Cognito Hosted UI (Google), then posts `code` + `codeVerifier` to `POST /auth/google`. The API exchanges the code using a **confidential** Cognito client (secret in Secrets Manager), sets the refresh token as `__Secure-tn_rt` (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`), and returns the access/id token in the body.
+- **Login:** SPA runs Authorization Code + PKCE against Cognito Hosted UI (Google), then posts `code` + `codeVerifier` to `POST /auth/google`. The API exchanges the code using a **confidential** Cognito client (secret in Secrets Manager), sets the refresh token as `__Secure-tn_rt` (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`), and returns the access token and a verified user profile in the body.
 - **In memory only:** access token lives in a JS variable (never localStorage/sessionStorage). API calls send `Authorization: Bearer`; the `api` verifies it in middleware (jose + Cognito JWKS, reused from Sustain).
-- **Refresh:** `POST /auth/refresh` 60 s before expiry and on page load. CSRF defenses: `SameSite=Strict`, same-origin, required `X-Requested-With: truenorth` header, `Origin` check. Refresh token rotation on with a 30 s grace period; tabs coordinate through `BroadcastChannel` so only one tab refreshes.
+- **Refresh:** `POST /auth/refresh` 60 s before expiry and when loading the account screen. CSRF defenses: `SameSite=Strict`, same-origin, required `X-Requested-With: truenorth` header, `Origin` check. Refresh token rotation on with a 30 s grace period; tabs use the Web Locks API where available to serialize refresh and logout requests.
 - **Logout:** `POST /auth/logout` calls Cognito `RevokeToken` and clears the cookie; `BroadcastChannel` logs out all tabs.
 - **Extension** is unaffected (PKCE public client, 7.2).
 - **Residual risk:** XSS can still act *during* a live session but cannot exfiltrate a long-lived token. Mitigated by strict CSP (12).
@@ -686,3 +686,4 @@ Builders: Sunny + Claude. Approach: fork Sustain (auth, pairing, infra, middlewa
 | 2026-11-29 | **Cognito web client id/secret reach the API via Secrets Manager**, not plain env vars. | Breaks the Terraform cycle Cognito callback URL → CloudFront → API origin → Cognito client. |
 | 2026-11-29 | **CloudFront routes `/health` and `/api/*` to the API**; SPA fallback is a CloudFront Function (not 403/404 error pages). | End-to-end smoke test after deploy; API 404s stay JSON. |
 | 2026-11-29 | **Uploads bucket created with Object Lock enabled** (retention set per object under `signed/` later). | Object Lock can only be turned on at bucket creation (§8.2). |
+| 2026-11-29 | **Marketing and Google sign-in preview** at `/`, `/login`, `/login/buyer`, `/login/realtor`, and `/account`; Cognito ID tokens stay server-side. Reuse Sustain’s Google OAuth client in dev with a separate TrueNorth user pool. | Delivers a working public entry point and authenticated account confirmation before the portal routes ship. |

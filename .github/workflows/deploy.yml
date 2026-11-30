@@ -63,6 +63,7 @@ jobs:
     secrets: inherit
 
   demo:
+    if: github.ref == 'refs/heads/main'
     needs: [image, dev]
     permissions:
       contents: read

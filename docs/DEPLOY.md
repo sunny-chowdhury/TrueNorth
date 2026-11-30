@@ -8,11 +8,15 @@ push to main → CI (build, test, terraform fmt/validate)
                        → dev:  terraform apply (infra + api + worker) → SPA to S3 → invalidate → smoke test
                        → demo: same, gated by the "demo" environment
 PR           → CI + terraform plan for dev in the job summary
+feature-branch dispatch → build image → dev only
 ```
 
 GitHub Actions authenticates to AWS with OIDC. No AWS keys are stored in GitHub.
 The deploy role only trusts jobs running in the `dev` or `demo` GitHub environments
 of this repo; fork PRs never get a token.
+The bootstrap stack expects the immutable subject prefix exposed by
+`gh api repos/sunny-chowdhury/TrueNorth/actions/oidc/customization/sub --jq .sub_claim_prefix`.
+For a different repository, pass its exact prefix as `github_oidc_subject_prefix`.
 
 ## One-time setup
 
@@ -56,7 +60,19 @@ CloudFront URL; `/health` on it reaches the API. The first apply takes ~15–20 
    `https://<cognito_domain>/oauth2/idpresponse` (`cognito_domain` is in the deploy job's outputs).
 2. Add `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` as repo secrets and re-run Deploy.
 
+The development preview shares Sustain's Google OAuth client. Each TrueNorth environment
+uses its own Cognito user pool, app client, and DynamoDB tables. The deployment passes
+the public `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID` to the web build using
+Sustain's naming convention. It also passes `VITE_GOOGLE_SIGN_IN_ENABLED` based on
+Terraform's Google configuration. Demo needs its own redirect URI before testing Google.
+
+For local sign-in, copy the web and API `.env.example` files to their respective
+`.env` files. Point the web variables and API Cognito variables at the same
+TrueNorth pool and use `APP_ORIGIN=http://localhost:5173`. Keep the confidential app
+client secret in the API environment. The local API also needs AWS credentials for its
+configured TrueNorth main table.
+
 ## Not yet in the stack
 
-WAF, SES, Firehose/analytics, Scheduler, per-consumer queues, WebSocket table, and
-the refresh-cookie auth endpoints. They land with the milestones that need them (spec §17).
+WAF, SES, Firehose/analytics, Scheduler, per-consumer queues, and the WebSocket table.
+They land with the milestones that need them (spec §17).

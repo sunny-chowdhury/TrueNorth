@@ -47,10 +47,11 @@ resource "aws_cognito_identity_provider" "google" {
   }
 
   attribute_mapping = {
-    email    = "email"
-    name     = "name"
-    picture  = "picture"
-    username = "sub"
+    email          = "email"
+    email_verified = "email_verified"
+    name           = "name"
+    picture        = "picture"
+    username       = "sub"
   }
 }
 
@@ -66,7 +67,7 @@ resource "aws_cognito_user_pool_client" "web" {
   supported_identity_providers         = local.google_on ? ["Google"] : ["COGNITO"]
   callback_urls                        = ["${local.app_url}/auth/callback", "http://localhost:5173/auth/callback"]
   logout_urls                          = [local.app_url, "http://localhost:5173"]
-  explicit_auth_flows                  = ["ALLOW_REFRESH_TOKEN_AUTH"]
+  explicit_auth_flows                  = ["ALLOW_USER_SRP_AUTH"]
 
   access_token_validity  = 15
   id_token_validity      = 15
@@ -79,6 +80,11 @@ resource "aws_cognito_user_pool_client" "web" {
 
   enable_token_revocation       = true
   prevent_user_existence_errors = "ENABLED"
+
+  refresh_token_rotation {
+    feature                    = "ENABLED"
+    retry_grace_period_seconds = 30
+  }
 
   depends_on = [aws_cognito_identity_provider.google]
 }
@@ -95,5 +101,6 @@ resource "aws_secretsmanager_secret_version" "cognito_web" {
   secret_string = jsonencode({
     clientId     = aws_cognito_user_pool_client.web.id
     clientSecret = aws_cognito_user_pool_client.web.client_secret
+    appOrigin    = local.app_url
   })
 }

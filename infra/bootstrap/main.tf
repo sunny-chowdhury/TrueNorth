@@ -26,10 +26,10 @@ variable "aws_region" {
   default = "us-east-1"
 }
 
-variable "github_repo" {
-  description = "owner/name exactly as GitHub reports it (OIDC sub claims are case-sensitive)"
+variable "github_oidc_subject_prefix" {
+  description = "Exact GitHub-reported repository subject prefix, including IDs for immutable subjects"
   type        = string
-  default     = "sunny-chowdhury/TrueNorth"
+  default     = "repo:sunny-chowdhury@53316348/TrueNorth@1476999924"
 }
 
 variable "environments" {
@@ -122,7 +122,7 @@ resource "aws_iam_role" "deploy" {
       Condition = {
         StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
         StringLike = {
-          "token.actions.githubusercontent.com:sub" = [for e in var.environments : "repo:${var.github_repo}:environment:${e}"]
+          "token.actions.githubusercontent.com:sub" = [for e in var.environments : "${var.github_oidc_subject_prefix}:environment:${e}"]
         }
       }
     }]
@@ -181,7 +181,7 @@ resource "aws_iam_role" "plan" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:pull_request"
+          "token.actions.githubusercontent.com:sub" = "${var.github_oidc_subject_prefix}:pull_request"
         }
       }
     }]
