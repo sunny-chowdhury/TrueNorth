@@ -1,6 +1,6 @@
 # TrueNorth project context
 
-Last updated November 29, 2026
+Last updated December 5, 2026
 
 TrueNorth is a workspace for Realtors and their buyers from search to close. Buyers should know their current stage, their next action, and what they will be asked to sign. Realtors should know which clients need them today and be able to manage the relationship from one workspace. The immediate goal is an end-to-end demo of that relationship.
 
@@ -24,7 +24,16 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 - Signed-in routes are `/buyer/home` and `/realtor/today`. Buyer Home has an expandable journey and checklists, sample tour and reactions, listings, documents, and contact cards. Realtor Today has a week-ahead strip, a sample attention queue with snooze and undo, and a Pipeline summary. Journey and attention state in these landing pages is illustrative.
 - `/buyer/messages` and `/realtor/messages` use the adapted Sustain inbox and thread UI. Express and DynamoDB handle persisted text and emoji, pagination, read markers, and duplicate-send protection. The UI polls every 12 seconds. Conversations are derived from trusted primary pairings. File attachments, reference chips and email notifications are follow-ups.
 - The [Chrome extension](apps/extension/README.md) lets a Realtor sign in with Google, paste a Zillow URL, enter the property ID, bedrooms, baths and square footage, choose an actively paired Buyer, and send the property. Real sends appear in **Homes sent to you** on the signed-in Buyer Home. The dev Deploy workflow packages a configured unpacked Chrome build when its Cognito client is enabled.
-- To exercise persisted messages and listing delivery in dev, first sign in with two separate demo accounts, one Buyer and one Realtor. With AWS credentials for dev, run `npm run build --workspace=@truenorth/shared` and then `npx tsx apps/api/scripts/seed-preview-pairing.ts --dev <buyer-email> <realtor-email>`. The utility seeds a fictional Household. A full invite and pairing flow is future work.
+- To exercise persisted messages and listing delivery in dev, first sign in with two separate demo accounts, one Buyer and one Realtor. With AWS credentials for dev, run `npm run build --workspace=@truenorth/shared` and then `npx tsx apps/api/scripts/seed-preview-pairing.ts --dev <buyer-email> <realtor-email>`. The utility seeds a fictional Household for the existing dev release.
+
+## Buyer invitations and Household setup
+
+Implemented in the branch. Use separate Google accounts for the Buyer and Realtor roles.
+
+1. From Realtor Today, select **Invite a buyer**. Use the email the Buyer uses with Google. Share the invitation by email through a configured SES sender, or copy the link and send it directly. **Create new link** replaces the old link. Invitations expire after 14 days.
+2. The Buyer opens the link, signs into Google, and accepts. The API ties the invite to the verified account email captured at registration. It creates the Household, Buyer membership, primary Realtor pairing, and Get Started journey together. A Buyer can have one Household in this release.
+3. The Buyer records three versioned workspace acknowledgments and saves search areas and optional home preferences. The Household moves to Get Ready. The Realtor can view the preferences from the accepted invitation. This setup records workspace acknowledgments for this flow and does not perform real-estate document signing.
+4. The paired Realtor and Buyer can exchange messages and use the Zillow capture feed with this Household. Before setup, the new Household cannot exchange messages or receive captures. Buyers without an invite land at `/buyer/waiting`. Seeded legacy pairings remain usable in dev.
 
 ## Implementation baseline
 
@@ -32,15 +41,15 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 | --- | --- |
 | Web | `apps/web`, a React 18 + TypeScript/Vite SPA with React Router. `App.tsx` owns session restoration, authenticated role routing, and the dev walkthrough. `session.ts` owns the OAuth round-trip and session calls. `styles.css` defines the public site and sign-in styling. |
 | Sessions | Cognito Google federation uses Sustain's Google OAuth client in dev. TrueNorth has its own Cognito pool, confidential app client, and data. Code exchange and ID token verification happen on the server. The browser keeps the access token in memory and receives a rotating HttpOnly refresh cookie. |
-| API | `apps/api` has `/health`, `/api/v1/auth/google`, `/auth/refresh`, `/auth/logout` under that API prefix, plus authenticated `/api/v1/users/me` and `/api/v1/journey/template`. The template endpoint returns shared definitions. Messaging and Zillow capture use scoped access to persisted pairings. Persisted Household journey state and general Household resource authorization are upcoming. |
+| API | `apps/api` has `/health`, `/api/v1/auth/google`, `/auth/refresh`, `/auth/logout` under that API prefix, plus authenticated `/api/v1/users/me` and `/api/v1/journey/template`. The template endpoint returns shared definitions. Messaging and Zillow capture use scoped access to persisted pairings. Invitations and setup persist initial stage, stage history, consent version and search preferences. The full journey transition and task APIs are upcoming. |
 | Shared code | `packages/shared` owns the DynamoDB key builders, seven-stage default journey template, transition rules and tour gate, and listing identity. |
 | Infrastructure | Terraform provisions CloudFront and S3 for the same-origin SPA, ECS Fargate Express Mode for the API, an ECS SQS worker, DynamoDB, and Cognito. GitHub Actions deploys with OIDC. Branch dispatches deploy `dev`. `main` can promote to `demo`, which has its own Google callback setup. |
 
 ## Next milestone · Buyer portal
 
-1. Extend the protected Buyer shell so post-auth routing depends on actual Household state. Redeem an invite through the server and show `/buyer/waiting` for a signed-in account without an active pairing. Gate onboarding on required consents and preferences. An existing preview account does not by itself establish a Household or pairing.
-2. Implement the M1 Household, pairing, and journey path. Treat the Household as the data boundary, even for one Buyer. Authorize every Household resource on the API. Read template definitions from shared code and live stage, tasks, and history from the Household journey API.
-3. Connect Buyer Home’s tracker, next action, and supporting information to the Household journey. Add `/buyer/journey` and its stage view with ownership, status and due dates, plus “You'll sign” and “You'll provide.” Preserve the compact 380 px tracker and desktop chevrons.
+1. Connect live Buyer Home to upcoming Household tasks, due dates, and next actions.
+2. Implement the journey transitions after Get Ready and a Household-scoped `/buyer/journey` view with ownership, status and due dates, plus “You’ll sign” and “You’ll provide.”
+3. Add post-onboarding preference editing and build the real Realtor Today and Pipeline from authorized Household state.
 4. Continue M2 beyond the prototype Zillow feed with the canonical Listing model, reactions and ranking. Complete M3 messaging notifications and attachments, M4 e-sign and vault, and M5 Deals with dates and the live Realtor queue.
 
 ### Buyer rules to carry forward

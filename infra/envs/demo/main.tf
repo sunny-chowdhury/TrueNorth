@@ -53,6 +53,16 @@ variable "extension_redirect_url" {
   default = ""
 }
 
+variable "invite_from_email" {
+  type    = string
+  default = ""
+}
+
+variable "invite_ses_identity" {
+  type    = string
+  default = ""
+}
+
 module "app" {
   source                 = "../../modules/app"
   environment            = "demo"
@@ -62,6 +72,8 @@ module "app" {
   google_client_secret   = var.google_client_secret
   alert_email            = var.alert_email
   extension_redirect_url = var.extension_redirect_url
+  invite_from_email      = var.invite_from_email
+  invite_ses_identity    = var.invite_ses_identity
 }
 
 output "app" {

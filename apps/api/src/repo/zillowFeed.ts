@@ -79,6 +79,11 @@ export function createDynamoZillowFeedRepo(options: { tableName: string; client?
     }
   }
 
+  async function accessibleHousehold(householdId: string) {
+    const profile = await read(keys.household(householdId));
+    return profile?.onboardingStep === 'pending' ? undefined : profile;
+  }
+
   async function listCaptureBuyers(userId: string) {
     const buyers = new Map<string, ListingBuyer>();
     for (const realtor of await getRealtors(userId)) {
@@ -86,7 +91,7 @@ export function createDynamoZillowFeedRepo(options: { tableName: string; client?
       const householdIds = new Set(indexed.map((value) => value.slice(prefixes.households.length).split('#')[0]).filter(stringId));
       for (const householdId of householdIds) {
         if (buyers.has(householdId) || !await activePairing(householdId, realtor)) continue;
-        const profile = await read(keys.household(householdId));
+        const profile = await accessibleHousehold(householdId);
         if (stringId(profile?.displayName)) buyers.set(householdId, { householdId, displayName: profile.displayName });
       }
     }
@@ -96,7 +101,7 @@ export function createDynamoZillowFeedRepo(options: { tableName: string; client?
   async function sendListing(userId: string, capture: ZillowCapture) {
     const { householdId, propertyId } = capture;
     const pairing = await findPairing(householdId, userId);
-    if (!pairing) throw new NotFoundError('Buyer');
+    if (!pairing || !await accessibleHousehold(householdId)) throw new NotFoundError('Buyer');
     // Zillow-only prototype records have no normalized address yet. Scope the identifier to the source.
     const listingId = sha256Hex(`zillow:${propertyId}`);
     const sentAt = new Date().toISOString();
@@ -107,7 +112,8 @@ export function createDynamoZillowFeedRepo(options: { tableName: string; client?
         { ConditionCheck: {
           TableName: tableName,
           Key: keys.household(householdId),
-          ConditionExpression: 'attribute_exists(PK)',
+          ConditionExpression: 'attribute_exists(PK) AND (attribute_not_exists(onboardingStep) OR onboardingStep <> :pending)',
+          ExpressionAttributeValues: { ':pending': 'pending' },
         } },
         { ConditionCheck: {
           TableName: tableName,
@@ -137,7 +143,7 @@ export function createDynamoZillowFeedRepo(options: { tableName: string; client?
       return { item: entry, alreadySent: false };
     } catch (error) {
       if (!(error instanceof TransactionCanceledException) || !error.CancellationReasons?.some(({ Code }) => Code === 'ConditionalCheckFailed')) throw error;
-      if (!await findPairing(householdId, userId) || !await read(keys.household(householdId))) throw new NotFoundError('Buyer');
+      if (!await findPairing(householdId, userId) || !await accessibleHousehold(householdId)) throw new NotFoundError('Buyer');
       const existing = await read(feedKey);
       const snapshot = ZillowFeedEntrySchema.safeParse(existing?.snapshot);
       if (existing?.status === 'sent' && existing.snapshot?.kind === 'zillow' && snapshot.success) {
@@ -152,7 +158,7 @@ export function createDynamoZillowFeedRepo(options: { tableName: string; client?
     const householdIds = new Set(memberships.map((value) => value.slice(prefixes.households.length)).filter(stringId));
     const batches = await Promise.all([...householdIds].map(async (householdId) => {
       const membership = await read(keys.member(householdId, userId));
-      if (!membership) return [];
+      if (membership?.userId !== userId || !await accessibleHousehold(householdId)) return [];
       const listings = await doc.send(new QueryCommand({
         TableName: tableName,
         IndexName: 'GSI2',

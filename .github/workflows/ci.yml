@@ -74,6 +74,8 @@ jobs:
           TF_VAR_app_version: ${{ github.event.pull_request.head.sha }}
           TF_VAR_google_client_id: ${{ secrets.GOOGLE_CLIENT_ID }}
           TF_VAR_google_client_secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TF_VAR_invite_from_email: ${{ vars.INVITE_FROM_EMAIL }}
+          TF_VAR_invite_ses_identity: ${{ vars.INVITE_SES_IDENTITY }}
           TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
         run: |
           terraform -chdir=infra/envs/dev init -input=false -backend-config="bucket=truenorth-tfstate-${{ vars.AWS_ACCOUNT_ID }}"

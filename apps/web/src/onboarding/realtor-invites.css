@@ -1,0 +1,39 @@
+.realtor-invites-header { justify-content: space-between; }
+.realtor-invites-header > a:not(.portal-brand) { font-size: .89rem; text-underline-offset: 3px; }
+.realtor-invites-main { max-width: 1100px; margin-inline: auto; padding: 32px 24px 48px; }
+.realtor-invites-intro h1 { margin-bottom: 7px; }
+.realtor-invites-intro p { font-size: .98rem; }
+.realtor-invites-grid { display: grid; grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr); gap: 22px; align-items: start; }
+.realtor-invites-panel { padding: 21px; }
+.realtor-invites-panel h2 { display: flex; gap: 9px; align-items: center; font-size: 1.22rem; margin-bottom: 14px; }
+.realtor-invites-panel h2 > svg { color: var(--portal-teal); }
+.realtor-invites-panel p { font-size: .88rem; color: var(--portal-muted); }
+.realtor-invites-form, .realtor-invites-success { display: grid; gap: 9px; }
+.realtor-invites-form label, .realtor-invites-success label { font-size: .88rem; font-weight: 680; margin-top: 4px; }
+.realtor-invites-form label span { margin-left: 6px; color: var(--portal-muted); font-size: .76rem; font-weight: 550; }
+.realtor-invites-form input, .realtor-invites-success input { min-width: 0; width: 100%; min-height: 44px; padding: 8px 11px; border: 1px solid #cbc7bd; border-radius: 8px; font: inherit; color: var(--portal-ink); background: var(--portal-panel); }
+.realtor-invites-form > button { justify-self: start; margin-top: 8px; }
+.realtor-invites .portal-button:disabled { opacity: .62; cursor: not-allowed; }
+.realtor-invites-alert { background: #fceddf; color: #6c2a19; border: 1px solid #e8c1ad; border-radius: 10px; padding: 11px 14px; margin-bottom: 15px; }
+.realtor-invites-success { margin-bottom: 19px; border: 1px solid #badbd4; background: #e9f4f1; padding: 13px; border-radius: 10px; }
+.realtor-invites-success h3 { display: flex; align-items: center; gap: 5px; font-size: 1rem; }
+.realtor-invites-success h3 svg { color: var(--portal-teal); }
+.realtor-invites-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.realtor-invites-actions button { gap: 7px; }
+.realtor-invites-list-error { display: grid; gap: 8px; justify-items: start; }
+.realtor-invites-list { list-style: none; margin: 0; padding: 0; }
+.realtor-invites-item { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--portal-border); }
+.realtor-invites-item:first-child { padding-top: 2px; border-top: 0; }
+.realtor-invites-buyer { min-width: 0; overflow-wrap: anywhere; }
+.realtor-invites-buyer strong { display: block; font-size: .93rem; margin-bottom: 3px; }
+.realtor-invites-item-actions { display: flex; flex-direction: column; align-items: end; gap: 6px; flex-shrink: 0; }
+.realtor-invites-status { font-size: .74rem; line-height: 1.3; font-weight: 680; padding: 4px 8px; border-radius: 6px; background: var(--portal-soft); color: var(--portal-muted); }
+.realtor-invites-status--accepted { background: #dff0eb; color: #08534d; }
+.realtor-invites-status--pending { background: #f9ecdd; color: #74421c; }
+.realtor-invites-note { margin-top: 8px; }
+@media (max-width: 720px) {
+  .realtor-invites-main { padding: 21px 14px 36px; }
+  .realtor-invites-grid { grid-template-columns: 1fr; gap: 15px; }
+  .realtor-invites-panel { padding: 16px; }
+  .realtor-invites-header { display: flex; flex-wrap: wrap; }
+}

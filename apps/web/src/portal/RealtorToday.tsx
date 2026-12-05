@@ -77,7 +77,10 @@ export function RealtorToday({ preview = false }: { preview?: boolean }) {
     <main id="realtor-main" className="realtor-main portal-content">
       <div className="portal-intro realtor-intro">
         <div><p>Tuesday, December 1 · {activeClients} active clients <span className="portal-sample">Sample data</span></p><h1>Good morning, Dana. {items.length} {items.length === 1 ? 'thing needs' : 'things need'} you today.</h1></div>
-        <button type="button" className="portal-text-button" onClick={showPipeline}>Open Pipeline</button>
+        <div className="portal-row">
+          <button type="button" className="portal-text-button" onClick={showPipeline}>Open Pipeline</button>
+          {!preview && <Link to="/realtor/invites" className="portal-button portal-button--primary">Invite a buyer</Link>}
+        </div>
       </div>
       <section className="portal-panel realtor-week" aria-labelledby="realtor-week-title">
         <h2 id="realtor-week-title" className="portal-label">Week ahead · Key dates</h2>

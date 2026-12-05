@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/errors';
+import { safeRequestPath } from '../utils/requestPath';
 
 export function errorHandler(
   err: Error,
@@ -9,10 +10,10 @@ export function errorHandler(
   res: Response,
   next: NextFunction
 ) {
+  const path = safeRequestPath(req.originalUrl);
   logger.error('Error:', {
-    error: err.message,
-    stack: err.stack,
-    path: req.path,
+    ...(path.toLowerCase().includes('/invites/[redacted]') ? { error: err.name } : { error: err.message, stack: err.stack }),
+    path,
     method: req.method,
   });
 

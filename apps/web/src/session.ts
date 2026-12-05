@@ -11,16 +11,31 @@ interface OAuthAttempt {
   nonce: string;
   verifier: string;
   intent?: Intent;
+  inviteToken?: string;
   createdAt: number;
 }
 
 const ATTEMPT_KEY = 'truenorth-oauth';
+const INVITE_RESUME_KEY = 'truenorth-invite-resume';
+const ATTEMPT_TTL = 10 * 60_000;
+
+export function invitePath(token: unknown) {
+  return typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? '/invite/' + token : undefined;
+}
+
+export function takeInviteAfterSignOut() {
+  const raw = sessionStorage.getItem(INVITE_RESUME_KEY);
+  sessionStorage.removeItem(INVITE_RESUME_KEY);
+  if (!raw) return;
+  const { token, expiresAt } = JSON.parse(raw);
+  if (Date.now() < expiresAt) return invitePath(token);
+}
 const COGNITO_DOMAIN = import.meta.env.VITE_COGNITO_DOMAIN;
 const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID;
 export const authEnabled = Boolean(COGNITO_DOMAIN && CLIENT_ID && import.meta.env.VITE_GOOGLE_SIGN_IN_ENABLED === 'true');
 
 export class SessionError extends Error {
-  constructor(public readonly reason: 'expired' | 'cancelled' | 'unavailable' | 'inactive') { super(reason); }
+  constructor(public readonly reason: 'expired' | 'cancelled' | 'unavailable' | 'inactive', public readonly returnPath?: string) { super(reason); }
 }
 
 function base64url(bytes: Uint8Array) {
@@ -33,9 +48,9 @@ function randomValue() {
 
 const callbackUri = () => new URL('/auth/callback', window.location.origin).href;
 
-export async function beginSignIn(intent?: Intent) {
+export async function beginSignIn(intent?: Intent, inviteToken?: string) {
   if (!authEnabled) throw new SessionError('unavailable');
-  const attempt: OAuthAttempt = { state: randomValue(), nonce: randomValue(), verifier: randomValue(), intent, createdAt: Date.now() };
+  const attempt: OAuthAttempt = { state: randomValue(), nonce: randomValue(), verifier: randomValue(), intent, inviteToken, createdAt: Date.now() };
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(attempt.verifier));
   sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt));
   const authorize = new URL(`https://${COGNITO_DOMAIN}/oauth2/authorize`);
@@ -69,20 +84,25 @@ async function callSession(endpoint: string, data?: object) {
   return response;
 }
 
-export async function finishSignIn(search: string): Promise<{ session: Session; intent?: Intent }> {
+export async function finishSignIn(search: string): Promise<{ session: Session; intent?: Intent; returnPath?: string }> {
   const query = new URLSearchParams(search);
   const raw = sessionStorage.getItem(ATTEMPT_KEY);
   sessionStorage.removeItem(ATTEMPT_KEY);
   window.history.replaceState(window.history.state, '', '/auth/callback');
   if (!raw) throw new SessionError('expired');
   const attempt = JSON.parse(raw) as OAuthAttempt;
-  if (query.get('state') !== attempt.state || Date.now() - attempt.createdAt > 10 * 60_000) throw new SessionError('expired');
+  if (query.get('state') !== attempt.state || Date.now() - attempt.createdAt > ATTEMPT_TTL) throw new SessionError('expired');
+  const returnPath = invitePath(attempt.inviteToken);
   const error = query.get('error');
-  if (error) throw new SessionError(error === 'access_denied' ? 'cancelled' : 'unavailable');
+  if (error) throw new SessionError(error === 'access_denied' ? 'cancelled' : 'unavailable', returnPath);
   const code = query.get('code');
   if (!code) throw new SessionError('expired');
-  const response = await callSession('google', { code, redirectUri: callbackUri(), codeVerifier: attempt.verifier, nonce: attempt.nonce, intent: attempt.intent });
-  return { session: await response.json() as Session, intent: attempt.intent };
+  try {
+    const response = await callSession('google', { code, redirectUri: callbackUri(), codeVerifier: attempt.verifier, nonce: attempt.nonce, intent: attempt.intent });
+    return { session: await response.json() as Session, intent: attempt.intent, returnPath };
+  } catch (failure) {
+    throw new SessionError(failure instanceof SessionError ? failure.reason : 'unavailable', returnPath);
+  }
 }
 
 function withSessionLock<T>(action: () => Promise<T>) {
@@ -96,7 +116,7 @@ export function refreshSession(): Promise<Session> {
   return pendingRefresh;
 }
 
-export async function signOut() {
+export async function signOut(inviteToken?: string) {
   await withSessionLock(async () => { await callSession('logout'); });
   if (typeof BroadcastChannel !== 'undefined') {
     const channel = new BroadcastChannel('truenorth-session-events');
@@ -104,6 +124,9 @@ export async function signOut() {
     channel.close();
   }
   if (!authEnabled) return;
+  if (invitePath(inviteToken)) {
+    sessionStorage.setItem(INVITE_RESUME_KEY, JSON.stringify({ token: inviteToken, expiresAt: Date.now() + ATTEMPT_TTL }));
+  }
   const logout = new URL(`https://${COGNITO_DOMAIN}/logout`);
   logout.search = new URLSearchParams({ client_id: CLIENT_ID, logout_uri: window.location.origin }).toString();
   window.location.assign(logout);

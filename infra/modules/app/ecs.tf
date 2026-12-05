@@ -62,7 +62,7 @@ resource "aws_iam_role_policy" "task" {
   role = aws_iam_role.task.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Sid    = "DynamoDB"
         Effect = "Allow"
@@ -100,7 +100,15 @@ resource "aws_iam_role_policy" "task" {
         Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:SendMessage"]
         Resource = [aws_sqs_queue.worker.arn]
       }
-    ]
+      ], var.invite_from_email == "" ? [] : [{
+        Sid      = "SendBuyerInvitations"
+        Effect   = "Allow"
+        Action   = ["ses:SendEmail"]
+        Resource = ["arn:aws:ses:${var.aws_region}:${local.account_id}:identity/${coalesce(var.invite_ses_identity, var.invite_from_email)}"]
+        Condition = {
+          StringEquals = { "ses:FromAddress" = var.invite_from_email }
+        }
+    }])
   })
 }
 
@@ -137,6 +145,7 @@ locals {
     S3_BUCKET_UPLOADS           = aws_s3_bucket.uploads.bucket
     EVENT_BUS_NAME              = aws_cloudwatch_event_bus.main.name
     WORKER_QUEUE_URLS           = aws_sqs_queue.worker.url
+    INVITE_FROM_EMAIL           = var.invite_from_email
     MIN_EXTENSION_VERSION       = "0.0.0"
     COGNITO_USER_POOL_ID        = aws_cognito_user_pool.main.id
     COGNITO_ISSUER              = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.main.id}"

@@ -30,7 +30,7 @@ interface Pairing {
 }
 interface RealtorProfile { userId: string; firmId: string }
 interface Member { userId: string }
-interface HouseholdProfile { displayName?: string }
+interface HouseholdProfile { displayName?: string; onboardingStep?: string }
 interface PairingState { firmId?: string; primaryRealtorId?: string }
 interface ActiveLock { pairingId: string }
 interface ThreadMetadata { participants: string[]; realtorUserId?: string; lastMessageId: string; lastMessageAt: string; preview: string }
@@ -125,7 +125,7 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
       get<HouseholdProfile>(mainTable, keys.household(householdId)),
     ]);
     if (!pairing || pairing.householdId !== householdId || pairing.realtorId !== realtorId || pairing.pairingId !== pairingId || pairing.role !== 'PRIMARY') return undefined;
-    if (!household || !pairing.firmId) return undefined;
+    if (!household || household.onboardingStep === 'pending' || !pairing.firmId) return undefined;
     if (actor.role === 'BUYER' ? membership?.userId !== actor.userId : realtor?.userId !== actor.userId || realtor.firmId !== pairing.firmId) return undefined;
     const canSend = pairing.status === 'active'
       && pairing.permissions?.canMessage === true
@@ -227,6 +227,11 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
       ConditionExpression: 'userId = :user', ExpressionAttributeValues: { ':user': actor.userId },
     } }] : [];
     return [
+      { ConditionCheck: {
+        TableName: mainTable, Key: keys.household(householdId),
+        ConditionExpression: 'attribute_exists(PK) AND (attribute_not_exists(onboardingStep) OR onboardingStep <> :pending)',
+        ExpressionAttributeValues: { ':pending': 'pending' },
+      } },
       { ConditionCheck: {
         TableName: mainTable, Key: { ...keys.pairing(householdId, realtorId, pairingId) },
         ConditionExpression: '#status = :active AND #role = :primary AND firmId = :firm AND #permissions.#canMessage = :allowed',

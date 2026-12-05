@@ -3,9 +3,9 @@ import { Check, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_TEMPLATE, type StageDef } from '../../../../packages/shared/src/journey/template';
 import type { ZillowFeedEntry } from '../../../../packages/shared/src/zillow';
+import type { BuyerHousehold } from '../../../../packages/shared/src/householdOnboarding';
 import { PortalBrand, PortalDialog } from './PortalChrome';
 
-const currentStage = 'search_tour';
 const stageDetails = [
   'Signed: E-sign disclosure, Terms',
   'Signed: Buyer Agency Agreement. Uploaded: Pre-approval.',
@@ -29,7 +29,9 @@ const buyerNav = ['Home', 'Homes', 'Documents', 'Preferences', 'Messages'] as co
 type BuyerPanel = 'Documents' | 'Preferences' | 'Messages';
 type BuyerDialog = { kind: BuyerPanel | 'Journey' | 'Tour' } | { kind: 'Stage'; stage: StageDef };
 
-function Journey({ open }: { open: (dialog: BuyerDialog) => void }) {
+function Journey({ open, currentStage = 'search_tour', preview = false }: {
+  open: (dialog: BuyerDialog) => void; currentStage?: StageDef['key']; preview?: boolean;
+}) {
   const stages = DEFAULT_TEMPLATE.stages;
   const current = stages.findIndex((stage) => stage.key === currentStage);
   const progress = stages.map((stage, index) => (
@@ -38,7 +40,7 @@ function Journey({ open }: { open: (dialog: BuyerDialog) => void }) {
         {index < current && <Check size={15} aria-label="Completed" />}
         <span>{index === current && <small>You are here</small>}{stage.label}</span>
       </button>
-      <p>{stageDetails[index]}</p>
+      {preview && <p>{stageDetails[index]}</p>}
     </li>
   ));
   return <section className="portal-panel buyer-journey" aria-label="Your journey">
@@ -75,16 +77,17 @@ function StageDetails({ stage }: { stage: StageDef }) {
   </>;
 }
 
-export function BuyerHome({ accessToken }: { accessToken?: string }) {
-  const homePath = accessToken ? '/buyer/home' : '/preview/buyer';
-  const [dialog, setDialog] = useState<BuyerDialog>();
-  const [sort, setSort] = useState<typeof sorts[number]>('Top picks');
-  const [choices, setChoices] = useState<Partial<Record<HomeId, Reaction>>>({ saguaro: 'Love' });
-  const [requestedTour, setRequestedTour] = useState(false);
-  const [sentListings, setSentListings] = useState<ZillowFeedEntry[]>([]);
+function JourneyOverview() {
+  return <ol className="portal-dialog-list">{DEFAULT_TEMPLATE.stages.map((stage) => <li key={stage.key}><details><summary>{stage.label}</summary><StageDetails stage={stage} /></details></li>)}</ol>;
+}
+
+export function LiveBuyerHome({ accessToken, household }: { accessToken: string; household: BuyerHousehold }) {
+  const [sentListings, setSentListings] = useState<ZillowFeedEntry[]>();
+  const [feedError, setFeedError] = useState(false);
+  const [journeyDialog, setJourneyDialog] = useState<BuyerDialog>();
+  const preferences = household.onboarding?.preferences;
   useEffect(() => { document.title = 'Buyer Home | TrueNorth'; }, []);
   useEffect(() => {
-    if (!accessToken) return;
     const controller = new AbortController();
     async function loadFeed() {
       try {
@@ -92,18 +95,89 @@ export function BuyerHome({ accessToken }: { accessToken?: string }) {
           headers: { Authorization: `Bearer ${accessToken}`, 'X-Active-Role': 'BUYER' },
           signal: controller.signal,
         });
-        if (response.ok) {
-          const { items } = await response.json() as { items: ZillowFeedEntry[] };
-          if (!controller.signal.aborted) setSentListings(items);
+        if (!response.ok) throw new Error('Feed request failed');
+        const { items } = await response.json() as { items: ZillowFeedEntry[] };
+        if (!controller.signal.aborted) {
+          setSentListings(items);
+          setFeedError(false);
         }
       } catch {
-        // A failed refresh leaves the latest successfully loaded listings visible.
+        if (!controller.signal.aborted) setFeedError(true);
       }
     }
     void loadFeed();
     const timer = window.setInterval(loadFeed, 12_000);
     return () => { controller.abort(); window.clearInterval(timer); };
   }, [accessToken]);
+
+  const listings = sentListings?.filter((listing) => listing.householdId === household.householdId);
+  return <div className="portal buyer-portal">
+    <a className="skip-link" href="#buyer-main">Skip to content</a>
+    <header className="buyer-chrome">
+      <PortalBrand to="/buyer/home" />
+      <nav className="buyer-nav" aria-label="Buyer navigation">
+        <Link to="/buyer/home" aria-current="page">Home</Link>
+        <a href="#buyer-homes">Homes</a>
+        {preferences && <a href="#buyer-preferences">Preferences</a>}
+        <Link to="/buyer/messages">Messages</Link>
+      </nav>
+      <Link className="buyer-account" to="/account">Account</Link>
+    </header>
+    <main id="buyer-main" className="buyer-main portal-content">
+      <div className="portal-intro">
+        <p>Your buyer workspace</p>
+        <h1>Welcome, {household.displayName}</h1>
+      </div>
+      {household.stage && <Journey currentStage={household.stage} open={setJourneyDialog} />}
+      <div className="buyer-columns">
+        <section id="buyer-homes" className="buyer-homes" aria-labelledby="sent-homes-title">
+          <div className="portal-row portal-feed-heading"><h2 id="sent-homes-title">Homes sent to you</h2></div>
+          {feedError && <p role="status">We couldn’t refresh your homes. We’ll try again shortly.</p>}
+          {!listings && !feedError && <p role="status">Loading homes…</p>}
+          {listings?.length === 0 && !feedError && <div className="portal-panel buyer-side-card"><p>Homes from {household.realtorName} will appear here.</p></div>}
+          <div className="buyer-listings">
+            {listings?.map((listing) => <article className="portal-panel buyer-listing" key={listing.listingId}>
+              <div className="buyer-listing-photo photo-tone-sage">Zillow listing</div>
+              <div className="buyer-listing-info">
+                <h3>Property {listing.propertyId}</h3>
+                <p>{listing.beds} bd · {listing.baths} ba · {listing.sqft.toLocaleString('en-US')} sqft</p>
+                <a className="buyer-source" href={listing.url} target="_blank" rel="noreferrer">View on Zillow</a>
+              </div>
+            </article>)}
+          </div>
+        </section>
+        <aside className="buyer-sidebar" aria-label="Your Realtor and preferences">
+          <section className="portal-panel buyer-side-card buyer-realtor">
+            <h2 className="portal-label">Your Realtor</h2>
+            <p><strong>{household.realtorName}</strong></p>
+            <Link to="/buyer/messages" className="portal-button">Message your Realtor</Link>
+          </section>
+          {preferences && <section id="buyer-preferences" className="portal-panel buyer-side-card">
+            <h2 className="portal-label">Home preferences</h2>
+            <dl className="portal-data">
+              <dt>Areas</dt><dd>{preferences.locations.join(', ')}</dd>
+              {preferences.budgetMin !== undefined && <><dt>Minimum budget</dt><dd>{currency.format(preferences.budgetMin)}</dd></>}
+              {preferences.budgetMax !== undefined && <><dt>Maximum budget</dt><dd>{currency.format(preferences.budgetMax)}</dd></>}
+              {preferences.bedsMin !== undefined && <><dt>Bedrooms</dt><dd>{preferences.bedsMin}+</dd></>}
+              {preferences.bathsMin !== undefined && <><dt>Bathrooms</dt><dd>{preferences.bathsMin}+</dd></>}
+            </dl>
+          </section>}
+        </aside>
+      </div>
+    </main>
+    {journeyDialog && <PortalDialog title={journeyDialog.kind === 'Stage' ? journeyDialog.stage.label : 'Your journey'} onClose={() => setJourneyDialog(undefined)}>
+      {journeyDialog.kind === 'Stage' ? <StageDetails stage={journeyDialog.stage} /> : <JourneyOverview />}
+    </PortalDialog>}
+  </div>;
+}
+
+export function BuyerHome() {
+  const homePath = '/preview/buyer';
+  const [dialog, setDialog] = useState<BuyerDialog>();
+  const [sort, setSort] = useState<typeof sorts[number]>('Top picks');
+  const [choices, setChoices] = useState<Partial<Record<HomeId, Reaction>>>({ saguaro: 'Love' });
+  const [requestedTour, setRequestedTour] = useState(false);
+  useEffect(() => { document.title = 'Buyer Home | TrueNorth'; }, []);
 
   const sorted = [...homes];
   if (sort === 'Newest') sorted.sort((a, b) => b.sentOrder - a.sentOrder);
@@ -121,20 +195,17 @@ export function BuyerHome({ accessToken }: { accessToken?: string }) {
         {buyerNav.map((item) => {
           if (item === 'Home') return <Link to={homePath} aria-current="page" key={item}>{item}</Link>;
           if (item === 'Homes') return <a href="#buyer-homes" key={item}>{item}</a>;
-          if (item === 'Messages' && accessToken) return <Link to="/buyer/messages" key={item}>{item}<span className="portal-count" aria-label="2 sample unread messages">2</span></Link>;
           return <button key={item} type="button" onClick={() => setDialog({ kind: item })}>{item}</button>;
         })}
       </nav>
-      {accessToken
-        ? <Link className="buyer-account" to="/account" aria-label="Your True North account"><span className="portal-avatar">MA</span><span>Maria &amp; Dev</span></Link>
-        : <span className="buyer-account"><span className="portal-avatar">MA</span><span>Maria &amp; Dev</span></span>}
+      <span className="buyer-account"><span className="portal-avatar">MA</span><span>Maria &amp; Dev</span></span>
     </header>
     <main id="buyer-main" className="buyer-main portal-content">
       <div className="portal-intro">
         <p>Good afternoon, Maria <span className="portal-sample">Sample data</span></p>
         <h1>You’re searching and touring. Nice progress.</h1>
       </div>
-      <Journey open={setDialog} />
+      <Journey open={setDialog} preview />
       <div className="buyer-columns">
         <div className="buyer-primary">
           <section className="buyer-next" aria-labelledby="buyer-next-title">
@@ -145,20 +216,7 @@ export function BuyerHome({ accessToken }: { accessToken?: string }) {
             </div>
             <button type="button" className="portal-button portal-button--orange" onClick={() => setDialog({ kind: 'Tour' })}>{requestedTour ? 'View tour request' : 'Request a tour'}</button>
           </section>
-          {sentListings.length > 0 && <section id="buyer-homes" className="buyer-homes" aria-labelledby="sent-homes-title">
-            <div className="portal-row portal-feed-heading"><h2 id="sent-homes-title">Homes sent to you</h2></div>
-            <div className="buyer-listings">
-              {sentListings.map((listing) => <article className="portal-panel buyer-listing" key={`${listing.householdId}/${listing.listingId}`}>
-                <div className="buyer-listing-photo photo-tone-sage">Zillow listing</div>
-                <div className="buyer-listing-info">
-                  <h3>Property {listing.propertyId}</h3>
-                  <p>{listing.beds} bd · {listing.baths} ba · {listing.sqft.toLocaleString('en-US')} sqft</p>
-                  <a className="buyer-source" href={listing.url} target="_blank" rel="noreferrer">View on Zillow</a>
-                </div>
-              </article>)}
-            </div>
-          </section>}
-          <section id={sentListings.length ? undefined : 'buyer-homes'} className="buyer-homes" aria-labelledby="buyer-homes-title">
+          <section id="buyer-homes" className="buyer-homes" aria-labelledby="buyer-homes-title">
             <div className="portal-row portal-feed-heading">
               <div><h2 id="buyer-homes-title">{sort === 'Top picks' ? 'Top picks for you' : sort === 'Newest' ? 'Newest homes' : 'Homes by price'}</h2><span>3 homes from Dana</span></div>
               <div className="portal-sort" aria-label="Sort listings" role="group">{sorts.map((option) => <button key={option} type="button" aria-pressed={sort === option} onClick={() => setSort(option)}>{option}</button>)}</div>
@@ -182,8 +240,7 @@ export function BuyerHome({ accessToken }: { accessToken?: string }) {
           <section className="portal-panel buyer-side-card buyer-realtor">
             <h2 className="portal-label">Your Realtor</h2>
             <div className="buyer-realtor-identity"><span className="portal-avatar portal-avatar--rust">DR</span><div><strong>Dana Reyes</strong><p className="portal-muted">Desert Ridge Realty</p></div></div>
-            {accessToken ? <Link to="/buyer/messages" className="portal-button">Message Dana</Link>
-              : <button className="portal-button" type="button" onClick={() => setDialog({ kind: 'Messages' })}>Message Dana</button>}
+            <button className="portal-button" type="button" onClick={() => setDialog({ kind: 'Messages' })}>Message Dana</button>
           </section>
           <section className="portal-panel buyer-side-card">
             <h2 className="portal-label">Documents</h2>
@@ -192,15 +249,14 @@ export function BuyerHome({ accessToken }: { accessToken?: string }) {
           </section>
           <section className="portal-panel buyer-side-card">
             <h2 className="portal-label">Messages</h2>
-            {accessToken ? <Link to="/buyer/messages" className="buyer-message"><strong>Dana:</strong> Sent you 3 in Arcadia. The 47th Pl one has the pool you two wanted.<small>12 min ago</small></Link>
-              : <p className="buyer-message"><strong>Dana:</strong> Sent you 3 in Arcadia. The 47th Pl one has the pool you two wanted.<small>12 min ago</small></p>}
+            <p className="buyer-message"><strong>Dana:</strong> Sent you 3 in Arcadia. The 47th Pl one has the pool you two wanted.<small>12 min ago</small></p>
           </section>
         </aside>
       </div>
     </main>
     {dialog && <PortalDialog title={dialog.kind === 'Stage' ? dialog.stage.label : dialog.kind === 'Tour' ? 'Request a tour' : dialog.kind === 'Journey' ? 'Your journey' : dialog.kind} onClose={() => setDialog(undefined)}>
       {dialog.kind === 'Stage' && <StageDetails stage={dialog.stage} />}
-      {dialog.kind === 'Journey' && <ol className="portal-dialog-list">{DEFAULT_TEMPLATE.stages.map((stage) => <li key={stage.key}><details><summary>{stage.label}</summary><StageDetails stage={stage} /></details></li>)}</ol>}
+      {dialog.kind === 'Journey' && <JourneyOverview />}
       {dialog.kind === 'Tour' && <>
         <p><strong>7342 E Saguaro Vista Dr</strong></p>
         <p>{requestedTour ? 'Your example tour request was recorded for this visit.' : 'Preview how you’ll ask Dana to arrange a tour for this home.'}</p>

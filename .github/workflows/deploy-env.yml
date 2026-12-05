@@ -43,6 +43,8 @@ jobs:
           TF_VAR_app_version: ${{ github.sha }}
           TF_VAR_google_client_id: ${{ secrets.GOOGLE_CLIENT_ID }}
           TF_VAR_google_client_secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TF_VAR_invite_from_email: ${{ vars.INVITE_FROM_EMAIL }}
+          TF_VAR_invite_ses_identity: ${{ vars.INVITE_SES_IDENTITY }}
           TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
           TF_VAR_extension_redirect_url: ${{ vars.EXTENSION_REDIRECT_URL }}
         run: |

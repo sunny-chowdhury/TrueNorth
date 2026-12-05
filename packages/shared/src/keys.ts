@@ -27,6 +27,8 @@ export const keys = {
   householdByFirm: (firmId: string, householdId: string): Gsi2 => ({ GSI2PK: `FIRM#${firmId}`, GSI2SK: `HH#${householdId}` }),
   member: (householdId: string, userId: string): Key => ({ PK: `HH#${householdId}`, SK: `MEMBER#${userId}` }),
   memberByUser: (userId: string, householdId: string): Gsi1 => ({ GSI1PK: `USER#${userId}`, GSI1SK: `HH#${householdId}` }),
+  buyerHousehold: (userId: string): Key => ({ PK: `USER#${userId}`, SK: 'BUYER_HOUSEHOLD' }),
+  buyerConsent: (userId: string, householdId: string): Key => ({ PK: `USER#${userId}`, SK: `CONSENT#ONBOARDING#${householdId}` }),
 
   // Pairing
   pairing: (householdId: string, realtorId: string, pairingId: string): Key => ({
@@ -39,6 +41,8 @@ export const keys = {
   pairingState: (householdId: string): Key => ({ PK: `HH#${householdId}`, SK: 'PAIRING_STATE' }),
   accessGrant: (householdId: string, userId: string): Key => ({ PK: `HH#${householdId}`, SK: `ACCESS#${userId}` }),
   invite: (tokenHash: string): Key => ({ PK: `INVITE#${tokenHash}`, SK: 'METADATA' }),
+  realtorInvite: (userId: string, inviteId: string): Key => ({ PK: `USER#${userId}`, SK: `INVITE#${inviteId}` }),
+  realtorInviteLimit: (userId: string, hour: string): Key => ({ PK: `USER#${userId}`, SK: `INVITE_LIMIT#${hour}` }),
 
   // Listings & feed
   listing: (hash: string): Key => ({ PK: `LISTING#${hash}`, SK: 'METADATA' }),
@@ -98,5 +102,6 @@ export const prefixes = {
   households: 'HH#',
   householdMembers: 'MEMBER#',
   realtors: 'REALTOR#',
+  realtorInvites: 'INVITE#',
   messages: 'MSG#',
 } as const;

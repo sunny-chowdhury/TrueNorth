@@ -13,7 +13,9 @@ import { type MessagingRepo } from './repo/messaging';
 import { messagingRouter } from './routes/messaging';
 import { ZillowFeedRepo } from './repo/zillowFeed';
 import { createZillowFeedRouter } from './routes/zillowFeed';
+import { HouseholdOnboardingDependencies, householdOnboardingRoutes, publicInvitationRoutes } from './routes/householdOnboarding';
 import { logger } from './utils/logger';
+import { safeRequestPath } from './utils/requestPath';
 
 export interface AppDeps {
   verify: TokenVerifier;
@@ -23,6 +25,7 @@ export interface AppDeps {
   session?: Omit<AuthSessionDependencies, 'verify' | 'users'>;
   messaging?: MessagingRepo;
   zillowFeed?: ZillowFeedRepo;
+  householdOnboarding?: HouseholdOnboardingDependencies;
 }
 
 export function createApp(deps: AppDeps) {
@@ -36,7 +39,10 @@ export function createApp(deps: AppDeps) {
   app.use(cookieParser());
   app.use(compression());
   if (process.env.NODE_ENV !== 'test') {
-    app.use(morgan('combined', { stream: { write: (m) => logger.info(m.trim()) } }));
+    morgan.token('safe-path', (req: express.Request) => safeRequestPath(req.originalUrl));
+    app.use(morgan(':remote-addr [:date[clf]] ":method :safe-path HTTP/:http-version" :status :res[content-length] ":user-agent"', {
+      stream: { write: (message) => logger.info(message.trim()) },
+    }));
   }
 
   // Express Mode's ALB health check target.
@@ -51,7 +57,9 @@ export function createApp(deps: AppDeps) {
 
   const v1 = Router();
   if (deps.session) v1.use('/auth', authSessionRouter({ ...deps.session, verify: deps.verify, users: deps.users }));
+  if (deps.householdOnboarding) v1.use(publicInvitationRoutes(deps.householdOnboarding.repo));
   v1.use(authenticate({ verify: deps.verify, users: deps.users }));
+  if (deps.householdOnboarding) v1.use(householdOnboardingRoutes(deps.householdOnboarding));
   if (deps.messaging) v1.use('/threads', messagingRouter(deps.messaging));
   if (deps.zillowFeed) v1.use(createZillowFeedRouter(deps.zillowFeed));
 

@@ -73,3 +73,15 @@ variable "vpc_id" {
   type        = string
   default     = ""
 }
+
+variable "invite_from_email" {
+  description = "Optional SES sender address for Buyer invitations."
+  type        = string
+  default     = ""
+}
+
+variable "invite_ses_identity" {
+  description = "Verified SES domain or address for the invitation sender. Defaults to the sender address."
+  type        = string
+  default     = ""
+}

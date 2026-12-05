@@ -43,6 +43,8 @@ Settings → Secrets and variables → Actions:
 | Kind | Name | Value |
 |---|---|---|
 | Variable | `AWS_ACCOUNT_ID` | the 12-digit account id (turns the pipeline on) |
+| Variable | `INVITE_FROM_EMAIL` | optional, sends Buyer invitation email through SES |
+| Variable | `INVITE_SES_IDENTITY` | optional, verified SES domain if the sender is verified through a domain identity |
 | Variable | `ALERT_EMAIL` | optional, for alarm emails |
 | Secret | `GOOGLE_CLIENT_ID` | optional at first; Google sign-in is off until set |
 | Secret | `GOOGLE_CLIENT_SECRET` | optional at first |
@@ -72,7 +74,14 @@ TrueNorth pool and use `APP_ORIGIN=http://localhost:5173`. Keep the confidential
 client secret in the API environment. The local API also needs AWS credentials for its
 configured TrueNorth main table.
 
+### 5. Enable email for Buyer invitations
+
+The copy-link and email-draft actions work without SES. To send directly from TrueNorth, set
+`INVITE_FROM_EMAIL` to an address covered by an existing verified SES identity in the stack's AWS region.
+If verification is at the domain level, set `INVITE_SES_IDENTITY` to that domain. Redeploy to grant
+the API task permission to send from that address. The Realtor still gets a shareable link if sending fails.
+
 ## Not yet in the stack
 
-WAF, SES, Firehose/analytics, Scheduler, per-consumer queues, and the WebSocket table.
+WAF, Firehose/analytics, Scheduler, per-consumer queues, and the WebSocket table.
 They land with the milestones that need them (spec §17).

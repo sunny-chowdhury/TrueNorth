@@ -1,12 +1,14 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CircleCheck, Compass, LoaderCircle } from 'lucide-react';
-import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { Brand } from './Brand';
 import { Marketing, PhotoSlot } from './Marketing';
-import { BuyerHome } from './portal/BuyerHome';
+import { BuyerInvitation, BuyerWorkspace } from './onboarding/BuyerOnboarding';
+import { RealtorInvites } from './onboarding/RealtorInvites';
+import { BuyerHome, LiveBuyerHome } from './portal/BuyerHome';
 import { PortalMessages } from './portal/PortalMessages';
 import { RealtorToday } from './portal/RealtorToday';
-import { authEnabled, beginSignIn, finishSignIn, type Intent, refreshSession, type Session, SessionError, signOut } from './session';
+import { authEnabled, beginSignIn, finishSignIn, type Intent, refreshSession, type Session, SessionError, signOut, takeInviteAfterSignOut } from './session';
 import './portal/portal.css';
 
 const messages = {
@@ -90,21 +92,21 @@ function Callback({ onSignIn }: { onSignIn: (session: Session) => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const request = useRef<ReturnType<typeof finishSignIn>>();
-  const [error, setError] = useState<keyof typeof messages>();
+  const [error, setError] = useState<SessionError>();
   useEffect(() => {
     let active = true;
     request.current ??= finishSignIn(location.search);
-    request.current.then(({ session, intent }) => {
+    request.current.then(({ session, intent, returnPath }) => {
       if (!active) return;
       onSignIn(session);
-      navigate(landing(session, intent), { replace: true });
+      navigate(returnPath ?? landing(session, intent), { replace: true });
     }, (failure: unknown) => {
-      if (active) setError(failure instanceof SessionError ? failure.reason : 'unavailable');
+      if (active) setError(failure instanceof SessionError ? failure : new SessionError('unavailable'));
     });
     return () => { active = false; };
   }, [location.search, navigate, onSignIn]);
   return <AuthLayout title={error ? 'Sign-in help' : 'Signing you in'}>
-    {error ? <><h1>{error === 'cancelled' ? 'Sign-in canceled' : 'Try signing in again'}</h1><p className="auth-description" role="alert">{messages[error]}</p><Link className="button button-primary" to="/login" replace>Back to sign in</Link></>
+    {error ? <><h1>{error.reason === 'cancelled' ? 'Sign-in canceled' : 'Try signing in again'}</h1><p className="auth-description" role="alert">{messages[error.reason]}</p><Link className="button button-primary" to={error.returnPath ?? "/login"} replace>{error.returnPath ? "Back to invitation" : "Back to sign in"}</Link></>
       : <div role="status"><LoaderCircle className="spinner" size={29} aria-hidden="true" /><h1>Signing you in…</h1><p className="auth-description">We’re connecting your Google account to TrueNorth.</p></div>}
   </AuthLayout>;
 }
@@ -168,6 +170,20 @@ function Account({ onSession }: { onSession: (value: Session | null) => void }) 
   </AuthLayout>;
 }
 
+function InviteRoute({ session, onSession }: { session: Session | null; onSession: (session: Session | null) => void }) {
+  const { token = '' } = useParams();
+  return <BuyerInvitation key={token} token={token} session={session} onSession={onSession} />;
+}
+
+function MarketingEntry() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const invitation = takeInviteAfterSignOut();
+    if (invitation) navigate(invitation, { replace: true });
+  }, [navigate]);
+  return <Marketing />;
+}
+
 export function App() {
   const location = useLocation();
   const [session, setSession] = useState<Session | null>(null);
@@ -181,12 +197,13 @@ export function App() {
     return () => channel.close();
   }, []);
   return <Routes>
-    <Route path="/" element={<Marketing />} />
+    <Route path="/" element={<MarketingEntry />} />
     <Route path="/login" element={<SignIn key="general" />} />
     <Route path="/login/buyer" element={<SignIn key="buyer" intent="buyer" />} />
     <Route path="/login/realtor" element={<SignIn key="realtor" intent="realtor" />} />
     <Route path="/signup/realtor" element={<Navigate to="/login/realtor" replace />} />
     <Route path="/auth/callback" element={<Callback onSignIn={setSession} />} />
+    <Route path="/invite/:token" element={<InviteRoute session={session} onSession={setSession} />} />
     {previewEnabled && <Route path="/preview" element={<Walkthrough />}>
       <Route index element={<Navigate to="/preview/buyer" replace />} />
       <Route path="buyer" element={<BuyerHome />} />
@@ -195,10 +212,13 @@ export function App() {
     <Route element={<SessionBoundary session={session} onSession={setSession} />}>
       <Route path="/account" element={<Account onSession={setSession} />} />
       <Route path="/buyer" element={<Navigate to={portals.buyer.path} replace />} />
-      <Route path="/buyer/home" element={<PortalAccess intent="buyer">{({ accessToken }) => <BuyerHome accessToken={accessToken} />}</PortalAccess>} />
-      <Route path="/buyer/messages" element={<PortalAccess intent="buyer">{({ accessToken }) => <PortalMessages accessToken={accessToken} role="BUYER" />}</PortalAccess>} />
+      <Route path="/buyer/waiting" element={<PortalAccess intent="buyer">{(session) => <BuyerWorkspace key={`waiting:${session.user.userId}`} session={session} waiting />}</PortalAccess>} />
+      <Route path="/buyer/onboarding" element={<PortalAccess intent="buyer">{(session) => <BuyerWorkspace key={`onboarding:${session.user.userId}`} session={session} setup />}</PortalAccess>} />
+      <Route path="/buyer/home" element={<PortalAccess intent="buyer">{(session) => <BuyerWorkspace key={`home:${session.user.userId}`} session={session}>{(household) => <LiveBuyerHome accessToken={session.accessToken} household={household} />}</BuyerWorkspace>}</PortalAccess>} />
+      <Route path="/buyer/messages" element={<PortalAccess intent="buyer">{(session) => <BuyerWorkspace key={`messages:${session.user.userId}`} session={session}>{() => <PortalMessages accessToken={session.accessToken} role="BUYER" />}</BuyerWorkspace>}</PortalAccess>} />
       <Route path="/realtor" element={<Navigate to={portals.realtor.path} replace />} />
       <Route path="/realtor/today" element={<PortalAccess intent="realtor">{() => <RealtorToday />}</PortalAccess>} />
+      <Route path="/realtor/invites" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorInvites accessToken={accessToken} />}</PortalAccess>} />
       <Route path="/realtor/messages" element={<PortalAccess intent="realtor">{({ accessToken }) => <PortalMessages accessToken={accessToken} role="REALTOR" />}</PortalAccess>} />
     </Route>
     <Route path="*" element={<AuthLayout title="Page not found"><h1>Page not found</h1><p className="auth-description">Check the link or return to TrueNorth.</p><Link className="button button-primary" to="/">TrueNorth home</Link></AuthLayout>} />

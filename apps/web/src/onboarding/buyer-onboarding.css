@@ -1,0 +1,17 @@
+.buyer-setup .setup-card { display: grid; gap: 16px; width: min(100% - 28px, 550px); margin: clamp(24px, 6vw, 72px) auto; padding: clamp(20px, 4vw, 35px); overflow-wrap: anywhere; }
+.setup-card > .portal-button { justify-self: start; }
+.setup-card h2 { font-size: 1.22rem; }
+.setup-card form { display: grid; gap: 10px; }
+.setup-card label { font-weight: 650; font-size: .91rem; }
+.setup-card input:not([type="checkbox"]) { width: 100%; border: 1px solid #8995a7; border-radius: 8px; min-height: 44px; padding: 9px 11px; font: inherit; font-size: 1rem; color: var(--portal-ink); background: var(--portal-panel); }
+.setup-card :is(input, button):focus-visible { outline: 2px solid var(--portal-teal); outline-offset: 3px; }
+.setup-card button:disabled { cursor: default; opacity: .65; }
+.setup-checks { border: 0; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.setup-checks label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; line-height: 1.45; }
+.setup-checks input { width: 18px; height: 18px; flex-shrink: 0; margin: 1px 0 0; accent-color: var(--portal-teal); }
+.setup-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 8px; }
+.setup-field-grid label { display: grid; align-content: start; gap: 5px; }
+.setup-actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+.setup-error { color: #842f18; }
+.setup-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 360px) { .setup-field-grid { grid-template-columns: 1fr; } }
