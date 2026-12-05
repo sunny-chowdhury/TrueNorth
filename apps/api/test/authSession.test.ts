@@ -24,14 +24,14 @@ function setup(existing: UserRecord | null = null) {
   }));
   let currentUser = existing;
   const createFromIdToken = vi.fn(async () => realtor);
-  const enableRealtor = vi.fn(async () => {
+  const enablePortalRole = vi.fn(async ({ role }: { role: 'BUYER' | 'REALTOR' }) => {
     if (!currentUser) return null;
-    currentUser = { ...currentUser, roles: [...currentUser.roles, 'REALTOR'] };
+    currentUser = { ...currentUser, roles: [...currentUser.roles, role] };
     return currentUser;
   });
   const app = createApp({
     verify: async () => ({ sub: realtor.cognitoSub, token_use: 'access', client_id: 'web-client' }),
-    users: { findByCognitoSub: async () => currentUser, createFromIdToken, enableRealtor },
+    users: { findByCognitoSub: async () => currentUser, createFromIdToken, enablePortalRole },
     session: {
       origin, clientId: 'web-client', clientSecret: 'test-secret', domain: 'auth.example.test',
       issuer: 'https://issuer.example.test', request: provider, verifyIdentity,
@@ -39,7 +39,7 @@ function setup(existing: UserRecord | null = null) {
   });
   const post = (route: string) => request(app).post(`/api/v1/auth/${route}`)
     .set('Origin', origin).set('X-Requested-With', 'truenorth');
-  return { post, provider, verifyIdentity, createFromIdToken, enableRealtor };
+  return { post, provider, verifyIdentity, createFromIdToken, enablePortalRole };
 }
 
 describe('web sign-in session', () => {
@@ -55,37 +55,46 @@ describe('web sign-in session', () => {
 
   it('adds Realtor access to the same verified Buyer identity and retains it across refreshes', async () => {
     const buyer = { ...realtor, roles: ['BUYER'] } satisfies UserRecord;
-    const { post, enableRealtor, createFromIdToken } = setup(buyer);
+    const { post, enablePortalRole, createFromIdToken } = setup(buyer);
     const before = await post('google').send({ ...login, intent: 'buyer' }).expect(200);
     expect(before.body.user.roles).toEqual(['BUYER']);
-    expect(enableRealtor).not.toHaveBeenCalled();
+    expect(enablePortalRole).not.toHaveBeenCalled();
 
     const response = await post('google').send(login).expect(200);
     expect(response.body.user).toMatchObject({ userId: buyer.userId, roles: ['BUYER', 'REALTOR'] });
-    expect(enableRealtor).toHaveBeenCalledWith({
-      userId: buyer.userId, sub: buyer.cognitoSub, email: buyer.email,
+    expect(enablePortalRole).toHaveBeenCalledWith({
+      userId: buyer.userId, sub: buyer.cognitoSub, email: buyer.email, role: 'REALTOR',
     });
     const refresh = await post('refresh').set('Cookie', `${cookieName}=rotated-token`).expect(200);
     expect(refresh.body.user.roles).toEqual(['BUYER', 'REALTOR']);
     await post('google').send(login).expect(200);
-    expect(enableRealtor).toHaveBeenCalledTimes(1);
+    expect(enablePortalRole).toHaveBeenCalledTimes(1);
     expect(createFromIdToken).not.toHaveBeenCalled();
+  });
+
+  it('enables Buyer access on a Realtor account only after explicit Buyer sign-in', async () => {
+    const { post, enablePortalRole } = setup(realtor);
+    const generic = await post('google').send({ ...login, intent: undefined }).expect(200);
+    expect(generic.body.user.roles).toEqual(['REALTOR']);
+    expect(enablePortalRole).not.toHaveBeenCalled();
+    const buyer = await post('google').send({ ...login, intent: 'buyer' }).expect(200);
+    expect(buyer.body.user).toMatchObject({ userId: realtor.userId, roles: ['REALTOR', 'BUYER'] });
   });
 
   it('requires a matching verified identity and an active Buyer account to enable Realtor access', async () => {
     const buyer = { ...realtor, roles: ['BUYER'] } satisfies UserRecord;
-    const { post, verifyIdentity, enableRealtor } = setup(buyer);
+    const { post, verifyIdentity, enablePortalRole } = setup(buyer);
     verifyIdentity.mockResolvedValueOnce({ sub: realtor.cognitoSub, email: realtor.email, email_verified: true, nonce: 'wrong', token_use: 'id' });
     await post('google').send(login).expect(401);
     verifyIdentity.mockResolvedValueOnce({ sub: realtor.cognitoSub, email: 'another@example.test', email_verified: true, nonce, token_use: 'id' });
     await post('google').send(login).expect(403).expect(({ body }) => {
-      expect(body.error.code).toBe('REALTOR_ACCESS_UNAVAILABLE');
+      expect(body.error.code).toBe('PORTAL_ACCESS_UNAVAILABLE');
     });
-    expect(enableRealtor).not.toHaveBeenCalled();
+    expect(enablePortalRole).not.toHaveBeenCalled();
 
     const suspended = setup({ ...buyer, status: 'suspended' });
     await suspended.post('google').send(login).expect(403);
-    expect(suspended.enableRealtor).not.toHaveBeenCalled();
+    expect(suspended.enablePortalRole).not.toHaveBeenCalled();
   });
 
   it('rejects a cross-origin POST and a callback URI supplied for another site', async () => {

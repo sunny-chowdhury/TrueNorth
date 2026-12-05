@@ -12,7 +12,7 @@ const buyer: UserRecord = {
 function makeApp(opts: { user?: UserRecord | null; scope?: string; verifyThrows?: boolean } = {}) {
   const users: UserRepo = {
     findByCognitoSub: vi.fn(async () => (opts.user === null ? null : opts.user ?? buyer)),
-    enableRealtor: vi.fn(), createFromIdToken: vi.fn(),
+    enablePortalRole: vi.fn(), createFromIdToken: vi.fn(),
   };
   const verify = vi.fn(async (token: string) => {
     if (opts.verifyThrows || token === 'bad') throw new Error('bad signature');
@@ -85,7 +85,7 @@ describe('authentication', () => {
   });
 
   it('passes AppErrors from the verifier through', async () => {
-    const users: UserRepo = { findByCognitoSub: vi.fn(), enableRealtor: vi.fn(), createFromIdToken: vi.fn() };
+    const users: UserRepo = { findByCognitoSub: vi.fn(), enablePortalRole: vi.fn(), createFromIdToken: vi.fn() };
     const app = createApp({ verify: async () => { throw new AppError('Access token required', 401, 'UNAUTHORIZED'); }, users });
     const res = await request(app).get('/api/v1/users/me').set('Authorization', 'Bearer id-token');
     expect(res.body.error.message).toBe('Access token required');

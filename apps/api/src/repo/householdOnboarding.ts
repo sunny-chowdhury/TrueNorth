@@ -167,7 +167,7 @@ export function createDynamoHouseholdOnboardingRepo(options: { tableName: string
 
   async function acceptInvite(buyer: UserRecord, token: string) {
     const { record, ownerKey } = await inviteByToken(token);
-    if (buyer.email.trim().toLowerCase() !== record.email || buyer.userId === record.realtor.userId) {
+    if (buyer.email.trim().toLowerCase() !== record.email) {
       throw new AppError('Sign in with the Google account this invitation was sent to.', 403, 'INVITE_EMAIL_MISMATCH');
     }
     const existing = await getHousehold(buyer);
@@ -183,6 +183,24 @@ export function createDynamoHouseholdOnboardingRepo(options: { tableName: string
     const { realtorId, firmId, userId: realtorUserId } = record.realtor;
     const joinedAt = timestamp.toISOString();
     const member = { userId: buyer.userId, memberRole: 'OWNER', canSign: true };
+    const selfInvite = realtorUserId === buyer.userId;
+    const accountCheck: TxItem = { ConditionCheck: {
+      TableName: tableName, Key: keys.user(buyer.userId),
+      ConditionExpression: '#status = :active AND #email = :email AND contains(#roles, :buyerRole)' +
+        (selfInvite ? ' AND contains(#roles, :realtorRole)' : ''),
+      ExpressionAttributeNames: { '#status': 'status', '#email': 'email', '#roles': 'roles' },
+      ExpressionAttributeValues: {
+        ':active': 'active', ':email': record.email, ':buyerRole': 'BUYER',
+        ...(selfInvite && { ':realtorRole': 'REALTOR' }),
+      },
+    } };
+    const realtorCheck: TxItem = { ConditionCheck: {
+      TableName: tableName, Key: keys.user(realtorUserId), ConditionExpression: '#status = :active AND contains(#roles, :role)',
+      ExpressionAttributeNames: { '#status': 'status', '#roles': 'roles' },
+      ExpressionAttributeValues: { ':active': 'active', ':role': 'REALTOR' },
+    } };
+    // DynamoDB allows one action per item. A self-invite checks both roles on the same account.
+    const accountChecks = selfInvite ? [accountCheck] : [accountCheck, realtorCheck];
     try {
       await db.send(new TransactWriteCommand({ TransactItems: [
         { Update: { TableName: tableName, Key: ownerKey,
@@ -193,10 +211,7 @@ export function createDynamoHouseholdOnboardingRepo(options: { tableName: string
         } },
         { ConditionCheck: { TableName: tableName, Key: keys.realtor(realtorId), ConditionExpression: 'userId = :user AND firmId = :firm',
           ExpressionAttributeValues: { ':user': realtorUserId, ':firm': firmId } } },
-        { ConditionCheck: { TableName: tableName, Key: keys.user(realtorUserId), ConditionExpression: '#status = :active AND contains(#roles, :role)',
-          ExpressionAttributeNames: { '#status': 'status', '#roles': 'roles' }, ExpressionAttributeValues: { ':active': 'active', ':role': 'REALTOR' } } },
-        { ConditionCheck: { TableName: tableName, Key: keys.user(buyer.userId), ConditionExpression: '#status = :active AND email = :email AND contains(#roles, :role)',
-          ExpressionAttributeNames: { '#status': 'status', '#roles': 'roles' }, ExpressionAttributeValues: { ':active': 'active', ':email': record.email, ':role': 'BUYER' } } },
+        ...accountChecks,
         insert(keys.buyerHousehold(buyer.userId), { householdId }),
         insert(keys.household(householdId), { ...keys.householdByFirm(firmId, householdId), householdId, firmId,
           displayName: record.buyerName || buyer.name?.trim() || 'Buyer household', realtorName: record.realtorName,
@@ -217,7 +232,7 @@ export function createDynamoHouseholdOnboardingRepo(options: { tableName: string
       if (current.household) throw alreadyPaired();
       if (statusOf(fresh.record) === 'expired') throw new AppError('This invitation has expired. Ask your Realtor to resend it.', 410, 'INVITE_EXPIRED');
       const reasons = (error as { CancellationReasons?: { Code?: string }[] }).CancellationReasons;
-      if (reasons?.slice(1, 4).some((reason) => reason.Code === 'ConditionalCheckFailed')) throw previewError();
+      if (reasons?.slice(1, 2 + accountChecks.length).some((reason) => reason.Code === 'ConditionalCheckFailed')) throw previewError();
       throw error;
     }
     return getHousehold(buyer);
@@ -271,7 +286,6 @@ export function createDynamoHouseholdOnboardingRepo(options: { tableName: string
       return invites.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     async createInvite(user: UserRecord, input: InviteBuyerInput) {
-      if (user.email.trim().toLowerCase() === input.email) throw new AppError('Enter your buyer’s email address.', 400, 'INVITE_OWN_EMAIL');
       return saveInvite(user, input);
     },
     async resendInvite(user: UserRecord, id: string) {

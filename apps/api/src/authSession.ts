@@ -128,15 +128,17 @@ export function authSessionRouter(deps: AuthSessionDependencies) {
         throw signinFailed();
       }
       const { email, name } = identity.data;
+      const requestedRole = intent === 'realtor' ? 'REALTOR' : intent === 'buyer' ? 'BUYER' : undefined;
       let user = await deps.users.findByCognitoSub(sub) ?? await deps.users.createFromIdToken({
-        sub, email, name, initialRole: intent === 'realtor' ? 'REALTOR' : 'BUYER',
+        sub, email, name, initialRole: requestedRole ?? 'BUYER',
       });
       activeUser(user);
-      if (intent === 'realtor' && !user.roles.includes('REALTOR')) {
-        const realtor = user.roles.includes('BUYER') && user.email === email.toLowerCase()
-          ? await deps.users.enableRealtor({ userId: user.userId, sub, email }) : null;
-        if (!realtor) throw new AppError('This account could not enable Realtor access', 403, 'REALTOR_ACCESS_UNAVAILABLE');
-        user = realtor;
+      if (requestedRole && !user.roles.includes(requestedRole)) {
+        const otherRole = requestedRole === 'BUYER' ? 'REALTOR' : 'BUYER';
+        const enabled = user.roles.includes(otherRole) && user.email === email.toLowerCase()
+          ? await deps.users.enablePortalRole({ userId: user.userId, sub, email, role: requestedRole }) : null;
+        if (!enabled) throw new AppError('This account could not open the requested portal', 403, 'PORTAL_ACCESS_UNAVAILABLE');
+        user = enabled;
       }
       sendSession(res, token, activeUser(user));
     } catch (error) {

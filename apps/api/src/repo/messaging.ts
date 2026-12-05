@@ -34,7 +34,7 @@ interface HouseholdProfile { displayName?: string; onboardingStep?: string }
 interface PairingState { firmId?: string; primaryRealtorId?: string }
 interface ActiveLock { pairingId: string }
 interface ThreadMetadata { participants: string[]; realtorUserId?: string; lastMessageId: string; lastMessageAt: string; preview: string }
-interface MessageRecord { messageId: string; senderId: string; text: string; clientMsgId: string; createdAt: string }
+interface MessageRecord { messageId: string; senderId: string; senderRole?: MessagingRole; text: string; clientMsgId: string; createdAt: string }
 interface ReadPointer { lastReadMsgId: string }
 interface ThreadAccess {
   threadId: string;
@@ -163,13 +163,36 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
     return [...new Set([...thread.memberIds, thread.realtorUserId])];
   }
 
+  function participantActors(thread: ThreadAccess): MessagingActor[] {
+    return [
+      ...thread.memberIds.map((userId) => ({ userId, role: 'BUYER' as const })),
+      { userId: thread.realtorUserId, role: 'REALTOR' },
+    ];
+  }
+
+  function scopedRole(actor: MessagingActor, thread: ThreadAccess) {
+    return thread.realtorUserId === actor.userId && thread.memberIds.includes(actor.userId) ? actor.role : undefined;
+  }
+
+  function readKey(actor: MessagingActor, thread: ThreadAccess) {
+    return keys.threadRead(actor.userId, thread.threadId, scopedRole(actor, thread));
+  }
+
+  function dedupKey(actor: MessagingActor, thread: ThreadAccess, clientMsgId: string) {
+    return keys.messageDedup(thread.threadId, actor.userId, clientMsgId, scopedRole(actor, thread));
+  }
+
+  function isOwnMessage(actor: MessagingActor, record: MessageRecord) {
+    return actor.userId === record.senderId && (!record.senderRole || actor.role === record.senderRole);
+  }
+
   async function participants(thread: ThreadAccess, names: Map<string, Promise<string>>): Promise<ThreadParticipant[]> {
-    return Promise.all(participantIds(thread).map(async (userId) => {
-      const role = userId === thread.realtorUserId ? 'REALTOR' : 'BUYER';
-      let name = names.get(userId);
+    return Promise.all(participantActors(thread).map(async ({ userId, role }) => {
+      const key = `${role}:${userId}`;
+      let name = names.get(key);
       if (!name) {
         name = displayName(userId, role);
-        names.set(userId, name);
+        names.set(key, name);
       }
       return { userId, name: await name, role };
     }));
@@ -177,9 +200,10 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
 
   async function unreadCount(actor: MessagingActor, thread: ThreadAccess) {
     if (!thread.meta) return 0;
-    const read = await get<ReadPointer>(messagesTable, keys.threadRead(actor.userId, thread.threadId));
+    const read = await get<ReadPointer>(messagesTable, readKey(actor, thread));
     if (read && read.lastReadMsgId >= thread.meta.lastMessageId) return 0;
     const start = read ? `${keys.message(thread.threadId, read.lastReadMsgId).SK}~` : prefixes.messages;
+    const role = scopedRole(actor, thread);
     let count = 0;
     let next: QueryCommandInput['ExclusiveStartKey'];
     do {
@@ -187,8 +211,8 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
         TableName: messagesTable,
         ConsistentRead: true,
         KeyConditionExpression: 'PK = :pk AND SK BETWEEN :first AND :last',
-        FilterExpression: 'senderId <> :user',
-        ExpressionAttributeValues: { ':pk': keys.thread(thread.threadId).PK, ':first': start, ':last': keys.message(thread.threadId, thread.meta.lastMessageId).SK, ':user': actor.userId },
+        FilterExpression: role ? 'senderId <> :user OR senderRole <> :role' : 'senderId <> :user',
+        ExpressionAttributeValues: { ':pk': keys.thread(thread.threadId).PK, ':first': start, ':last': keys.message(thread.threadId, thread.meta.lastMessageId).SK, ':user': actor.userId, ...(role && { ':role': role }) },
         Select: 'COUNT',
         ExclusiveStartKey: next,
       }));
@@ -213,7 +237,7 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
   }
 
   function publicMessage(actor: MessagingActor, record: MessageRecord, senderName: string, seen = false): ThreadMessage {
-    return { id: record.messageId, text: record.text, createdAt: record.createdAt, senderName, isMine: actor.userId === record.senderId, seen };
+    return { id: record.messageId, text: record.text, createdAt: record.createdAt, senderName, isMine: isOwnMessage(actor, record), seen };
   }
 
   function requireWritable(thread: ThreadAccess) {
@@ -256,11 +280,11 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
     ];
   }
 
-  async function findDuplicate(actor: MessagingActor, threadId: string, input: { text: string; clientMsgId: string }) {
-    const marker = await get<{ messageId: string }>(messagesTable, keys.messageDedup(threadId, actor.userId, input.clientMsgId));
+  async function findDuplicate(actor: MessagingActor, thread: ThreadAccess, input: { text: string; clientMsgId: string }) {
+    const marker = await get<{ messageId: string }>(messagesTable, dedupKey(actor, thread, input.clientMsgId));
     if (!marker) return undefined;
-    const record = await get<MessageRecord>(messagesTable, keys.message(threadId, marker.messageId));
-    if (!record || record.senderId !== actor.userId || record.text !== input.text) throw new ConflictError('This message ID was already used');
+    const record = await get<MessageRecord>(messagesTable, keys.message(thread.threadId, marker.messageId));
+    if (!record || !isOwnMessage(actor, record) || record.text !== input.text) throw new ConflictError('This message ID was already used');
     return { message: publicMessage(actor, record, await displayName(actor.userId, actor.role)), created: false };
   }
 
@@ -289,16 +313,18 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
       if (!records.length) return { messages: [], nextCursor: null };
       const [people, pointers] = await Promise.all([
         participants(thread, new Map()),
-        Promise.all(participantIds(thread).filter((userId) => userId !== actor.userId).map((userId) => get<ReadPointer>(messagesTable, keys.threadRead(userId, threadId)))),
+        Promise.all(participantActors(thread)
+          .filter((participant) => participant.userId !== actor.userId || participant.role !== actor.role)
+          .map((participant) => get<ReadPointer>(messagesTable, readKey(participant, thread)))),
       ]);
-      const names = new Map(people.map((person) => [person.userId, person.name]));
-      const messages = records.map((record) => publicMessage(actor, record, names.get(record.senderId) ?? 'Former participant',
-        record.senderId === actor.userId && pointers.some((pointer) => pointer && pointer.lastReadMsgId >= record.messageId)));
+      const messages = records.map((record) => publicMessage(actor, record,
+        people.find((person) => person.userId === record.senderId && (!record.senderRole || person.role === record.senderRole))?.name ?? 'Former participant',
+        isOwnMessage(actor, record) && pointers.some((pointer) => pointer && pointer.lastReadMsgId >= record.messageId)));
       return { messages, nextCursor: result.LastEvaluatedKey ? records.at(-1)?.messageId ?? null : null };
     },
     async sendMessage(actor, threadId, input) {
       let thread = await requireAccess(actor, threadId);
-      const duplicate = await findDuplicate(actor, threadId, input);
+      const duplicate = await findDuplicate(actor, thread, input);
       if (duplicate) return duplicate;
       requireWritable(thread);
       const senderName = await displayName(actor.userId, actor.role);
@@ -306,14 +332,14 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
         const now = Date.now();
         const timestamp = thread.meta ? Math.max(now, decodeTime(thread.meta.lastMessageId) + 1) : now;
         const messageId = ulid(timestamp);
-        const record = { messageId, senderId: actor.userId, text: input.text, clientMsgId: input.clientMsgId, createdAt: new Date(timestamp).toISOString() };
+        const record = { messageId, senderId: actor.userId, senderRole: actor.role, text: input.text, clientMsgId: input.clientMsgId, createdAt: new Date(timestamp).toISOString() };
         const preview = input.text.slice(0, 120);
         const { householdId } = thread.pairing;
         try {
           await db.send(new TransactWriteCommand({ TransactItems: [
             ...sendAccessConditions(actor, thread),
             { Put: { TableName: messagesTable, Item: { ...keys.message(threadId, messageId), ...record }, ConditionExpression: 'attribute_not_exists(SK)' } },
-            { Put: { TableName: messagesTable, Item: { ...keys.messageDedup(threadId, actor.userId, input.clientMsgId), messageId }, ConditionExpression: 'attribute_not_exists(SK)' } },
+            { Put: { TableName: messagesTable, Item: { ...dedupKey(actor, thread, input.clientMsgId), messageId }, ConditionExpression: 'attribute_not_exists(SK)' } },
             { Put: { TableName: messagesTable, Item: { ...keys.threadByHousehold(householdId, threadId), threadId } } },
             { Update: {
               TableName: messagesTable,
@@ -328,7 +354,7 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
         } catch (error) {
           if (!isTransactionCanceled(error)) throw error;
           thread = await requireAccess(actor, threadId);
-          const retried = await findDuplicate(actor, threadId, input);
+          const retried = await findDuplicate(actor, thread, input);
           if (retried) return retried;
           requireWritable(thread);
         }
@@ -336,13 +362,13 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
       throw new ConflictError('The conversation changed. Send your message again.');
     },
     async markRead(actor, threadId, lastReadMsgId) {
-      await requireAccess(actor, threadId);
+      const thread = await requireAccess(actor, threadId);
       const target = await get<MessageRecord>(messagesTable, keys.message(threadId, lastReadMsgId));
       if (!target) throw new NotFoundError('Message');
       try {
         await db.send(new UpdateCommand({
           TableName: messagesTable,
-          Key: { ...keys.threadRead(actor.userId, threadId) },
+          Key: readKey(actor, thread),
           UpdateExpression: 'SET lastReadMsgId = :id, readAt = :time',
           ConditionExpression: 'attribute_not_exists(lastReadMsgId) OR lastReadMsgId < :id',
           ExpressionAttributeValues: { ':id': lastReadMsgId, ':time': new Date().toISOString() },

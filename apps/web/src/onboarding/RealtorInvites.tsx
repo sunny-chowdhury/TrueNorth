@@ -27,7 +27,6 @@ type InvitationResult = {
 };
 
 const inviteErrors: Record<string, string> = {
-  INVITE_OWN_EMAIL: 'Enter your buyer’s email address.',
   INVITE_LIMIT: 'You’ve reached your invitation limit. Try again next hour.',
   INVITE_EXISTS: 'This buyer already has an invitation. You can find it under Invitations.',
   INVITE_COOLDOWN: 'You recently created a link for this buyer. Wait a moment before trying again.',
@@ -209,7 +208,7 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
             <input id="realtor-invite-name" value={buyerName} onChange={(event) => setBuyerName(event.target.value)} maxLength={100} placeholder="First and last name" />
             <label htmlFor="realtor-invite-email">Email address</label>
             <input id="realtor-invite-email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" aria-describedby="invite-email-instruction" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} placeholder="buyer@example.com" />
-            <p id="invite-email-instruction">Use the email your buyer signs in with on Google.</p>
+            <p id="invite-email-instruction">Use the email the buyer signs in with on Google. To try the Buyer portal yourself, enter your own Google email.</p>
             <button type="submit" className="portal-button portal-button--primary" disabled={Boolean(busy)}>{busy === 'create' ? 'Creating invitation…' : 'Create invitation'}</button>
             <p>Each invite is for one buyer and expires after 14 days.</p>
           </form>

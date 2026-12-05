@@ -79,10 +79,12 @@ export const keys = {
   // Messages table
   thread: (threadId: string): Key => ({ PK: `THREAD#${threadId}`, SK: 'META' }),
   threadByHousehold: (householdId: string, threadId: string): Key => ({ PK: `HH#${householdId}`, SK: `THREADIDX#${threadId}` }),
-  threadRead: (userId: string, threadId: string): Key => ({ PK: `USER#${userId}`, SK: `THREADREAD#${threadId}` }),
+  threadRead: (userId: string, threadId: string, role?: string): Key => ({
+    PK: `USER#${userId}`, SK: `THREADREAD#${threadId}${role ? '#' + role : ''}`,
+  }),
   message: (threadId: string, messageId: string): Key => ({ PK: `THREAD#${threadId}`, SK: `MSG#${messageId}` }),
-  messageDedup: (threadId: string, senderId: string, clientMsgId: string): Key => ({
-    PK: `THREAD#${threadId}`, SK: `MSGDEDUP#${senderId}#${clientMsgId}`,
+  messageDedup: (threadId: string, senderId: string, clientMsgId: string, role?: string): Key => ({
+    PK: `THREAD#${threadId}`, SK: `MSGDEDUP#${senderId}${role ? '#' + role : ''}#${clientMsgId}`,
   }),
 
   // Config

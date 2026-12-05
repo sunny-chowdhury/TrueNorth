@@ -28,12 +28,12 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 ## Buyer invitations and Household setup
 
-To test an invitation, use a different Google account for the recipient. Explicit Realtor sign-in can add an unverified Realtor role to an existing Buyer account with the same verified Google identity. The account keeps its Buyer access and Household data.
+A verified Google account can access both portals. Choosing the other portal’s Google sign-in adds the corresponding role and preserves existing Household data. For a same-account walkthrough, create an invitation for your own email and use that account for Buyer setup. The Buyer account can have only one Household.
 
 1. From Realtor Today, select **Invite a buyer**. Use the email the Buyer uses with Google. Share the invitation by email through a configured SES sender, or copy the link and send it directly. **Create new link** replaces the old link. Invitations expire after 14 days.
 2. The Buyer opens the link, signs into Google, and accepts. The API ties the invite to the verified account email captured at registration. It creates the Household, Buyer membership, primary Realtor pairing, and Get Started journey together. A Buyer can have one Household in this release.
 3. The Buyer records three versioned workspace acknowledgments and saves search areas and optional home preferences. The Household moves to Get Ready. The Realtor can view the preferences from the accepted invitation. This setup records workspace acknowledgments for this flow and does not perform real-estate document signing.
-4. The paired Realtor and Buyer can exchange messages and use the Zillow capture feed with this Household. Before setup, the new Household cannot exchange messages or receive captures. Buyers without an invite land at `/buyer/waiting`. Seeded legacy pairings remain usable in dev.
+4. The paired Realtor and Buyer can exchange messages and use the Zillow capture feed with this Household. When both personas use the same account, messages, unread counts and read receipts follow the active portal. Before setup, the new Household cannot exchange messages or receive captures. Buyers without an invite land at `/buyer/waiting`. Seeded legacy pairings remain usable in dev.
 
 ## Implementation baseline
 

@@ -111,15 +111,15 @@ export function BuyerInvitation({ token, session, onSession }: {
       {mismatch && <p className="setup-error" role="alert">This Google account uses a different email address. Use the address that received the invitation.</p>}
       {alreadyPaired && <p role="alert">You’re already connected to a Realtor in TrueNorth.</p>}
       {acceptedByAnotherAccount && <p role="alert">This invitation has already been used. Ask your Realtor for help if you can’t open Buyer Home.</p>}
-      {session && !canAccept && <p>This account is set up for Realtors. Sign in with the buyer email address your Realtor invited.</p>}
+      {session && !canAccept && <p>Continue with Google using the invited email address to open Buyer access.</p>}
       {error && !mismatch && !alreadyPaired && !acceptedByAnotherAccount && <p className="setup-error" role="alert">We couldn’t continue. Please try again.</p>}
       <div className="setup-actions">
-        {!session && <button className="portal-button portal-button--primary" type="button" disabled={busy || !authEnabled} onClick={continueWithGoogle}>Continue with Google</button>}
+        {!canAccept && <button className="portal-button portal-button--primary" type="button" disabled={busy || !authEnabled} onClick={continueWithGoogle}>Continue with Google</button>}
         {canAccept && !mismatch && !alreadyPaired && !acceptedByAnotherAccount && <button className="portal-button portal-button--primary" type="button" disabled={busy} onClick={accept}>{busy ? 'Accepting…' : 'Accept invitation'}</button>}
         {session && !alreadyPaired && <button type="button" className="portal-button" disabled={busy} onClick={switchAccount}>Use a different Google account</button>}
         {alreadyPaired && <Link to="/buyer/home" className="portal-button portal-button--primary">Open Buyer Home</Link>}
       </div>
-      {!session && !authEnabled && <p>Google sign-in is currently unavailable.</p>}
+      {!canAccept && !authEnabled && <p>Google sign-in is currently unavailable.</p>}
     </>}
     {!invite && error && <p className="setup-error" role="alert">We couldn’t check this invitation. Refresh the page to try again.</p>}
   </SetupPage>;
@@ -233,7 +233,10 @@ function OnboardingForm({ session, household }: { session: Session; household: B
     {step === 'done' && <>
       <h2 ref={stepHeading} tabIndex={-1}>You’re all set</h2>
       <p>Your preferences are saved. When your Realtor sends you a home, you’ll see it in Buyer Home.</p>
-      <Link to="/buyer/home" className="portal-button portal-button--primary" replace>Open Buyer Home</Link>
+      <div className="setup-actions">
+        <Link to="/buyer/home" className="portal-button portal-button--primary" replace>Open Buyer Home</Link>
+        {session.user.roles.includes('REALTOR') && <Link to="/realtor/today" className="portal-button" replace>Open Realtor Today</Link>}
+      </div>
     </>}
   </SetupPage>;
 }

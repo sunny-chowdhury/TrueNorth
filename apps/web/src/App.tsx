@@ -15,7 +15,7 @@ const messages = {
   expired: 'Your sign-in session expired. Please try again.',
   cancelled: 'Sign-in was canceled. You can try again whenever you’re ready.',
   unavailable: 'We couldn’t sign you in. Please try again in a moment.',
-  realtorAccess: 'We couldn’t open Realtor access for this Google account. Try your Realtor Google account or contact TrueNorth for help.',
+  portalAccess: 'We couldn’t open this workspace for your Google account. Check the account you’re using or contact TrueNorth for help.',
   inactive: 'This account is inactive. Contact the person who invited you for help.',
 };
 
@@ -141,7 +141,7 @@ function SessionBoundary({ session, onSession }: { session: Session | null; onSe
 function PortalAccess({ intent, children }: { intent: Intent; children: (session: Session) => ReactNode }) {
   const session = useOutletContext<Session>();
   if (session.user.roles.includes(portals[intent].role)) return children(session);
-  return <Navigate to={intent === 'realtor' ? '/login/realtor' : landing(session)} replace />;
+  return <Navigate to={`/login/${intent}`} replace />;
 }
 
 function Account({ onSession }: { onSession: (value: Session | null) => void }) {

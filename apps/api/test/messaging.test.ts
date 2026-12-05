@@ -138,7 +138,7 @@ describe('messaging HTTP contract', () => {
   const user: UserRecord = { userId: 'buyer', cognitoSub: 'sub', email: 'buyer@example.test', roles: ['BUYER', 'ADMIN'], status: 'active', createdAt: 'now' };
   const repository = () => ({ listThreads: vi.fn(async () => []), listMessages: vi.fn(), sendMessage: vi.fn(), markRead: vi.fn() }) satisfies MessagingRepo;
   const appFor = (messaging: MessagingRepo, scope = '') => createApp({
-    verify: async () => ({ sub: 'sub', scope }), users: { findByCognitoSub: async () => user, enableRealtor: vi.fn(), createFromIdToken: vi.fn() }, messaging,
+    verify: async () => ({ sub: 'sub', scope }), users: { findByCognitoSub: async () => user, enablePortalRole: vi.fn(), createFromIdToken: vi.fn() }, messaging,
   });
 
   it('returns a private customer inbox and rejects extension and admin contexts', async () => {

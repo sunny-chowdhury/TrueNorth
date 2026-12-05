@@ -35,7 +35,7 @@ const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID;
 export const authEnabled = Boolean(COGNITO_DOMAIN && CLIENT_ID && import.meta.env.VITE_GOOGLE_SIGN_IN_ENABLED === 'true');
 
 export class SessionError extends Error {
-  constructor(public readonly reason: 'expired' | 'cancelled' | 'unavailable' | 'inactive' | 'realtorAccess', public readonly returnPath?: string) { super(reason); }
+  constructor(public readonly reason: 'expired' | 'cancelled' | 'unavailable' | 'inactive' | 'portalAccess', public readonly returnPath?: string) { super(reason); }
 }
 
 function base64url(bytes: Uint8Array) {
@@ -80,7 +80,7 @@ async function callSession(endpoint: string, data?: object) {
   if (response.status === 403) {
     const code = (await response.json().catch(() => null))?.error?.code;
     if (code === 'ACCOUNT_INACTIVE') throw new SessionError('inactive');
-    if (code === 'REALTOR_ACCESS_UNAVAILABLE') throw new SessionError('realtorAccess');
+    if (code === 'PORTAL_ACCESS_UNAVAILABLE') throw new SessionError('portalAccess');
   }
   if (!response.ok) throw new SessionError('unavailable');
   return response;

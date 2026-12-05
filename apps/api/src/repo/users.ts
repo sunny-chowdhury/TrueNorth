@@ -17,10 +17,12 @@ export interface UserRecord {
  * login exchange (`POST /auth/google`), which holds the ID token and therefore the verified email.
  * Access tokens carry no email claim, so request middleware only ever looks users up.
  */
+export type PortalRole = 'BUYER' | 'REALTOR';
+
 export interface UserRepo {
   findByCognitoSub(sub: string): Promise<UserRecord | null>;
-  enableRealtor(input: { userId: string; sub: string; email: string }): Promise<UserRecord | null>;
-  createFromIdToken(input: { sub: string; email: string; name?: string; initialRole?: 'BUYER' | 'REALTOR' }): Promise<UserRecord>;
+  enablePortalRole(input: { userId: string; sub: string; email: string; role: PortalRole }): Promise<UserRecord | null>;
+  createFromIdToken(input: { sub: string; email: string; name?: string; initialRole?: PortalRole }): Promise<UserRecord>;
 }
 
 export function createDynamoUserRepo(opts: { tableName: string; client?: DynamoDBDocumentClient }): UserRepo {
@@ -53,18 +55,19 @@ export function createDynamoUserRepo(opts: { tableName: string; client?: DynamoD
       return hit ? readUser(hit.userId as string) : null;
     },
 
-    async enableRealtor({ userId, sub, email }) {
+    async enablePortalRole({ userId, sub, email, role }) {
       const normalizedEmail = email.toLowerCase();
+      const otherRole = role === 'BUYER' ? 'REALTOR' : 'BUYER';
       try {
         const result = await doc.send(new UpdateCommand({
           TableName: opts.tableName,
           Key: keys.user(userId),
-          UpdateExpression: 'SET #roles = list_append(#roles, :realtorList)',
-          ConditionExpression: '#sub = :sub AND #email = :email AND #status = :active AND contains(#roles, :buyer) AND NOT contains(#roles, :realtor)',
+          UpdateExpression: 'SET #roles = list_append(#roles, :newRoles)',
+          ConditionExpression: '#sub = :sub AND #email = :email AND #status = :active AND contains(#roles, :existingRole) AND NOT contains(#roles, :newRole)',
           ExpressionAttributeNames: { '#roles': 'roles', '#sub': 'cognitoSub', '#email': 'email', '#status': 'status' },
           ExpressionAttributeValues: {
-            ':sub': sub, ':email': normalizedEmail, ':active': 'active', ':buyer': 'BUYER',
-            ':realtor': 'REALTOR', ':realtorList': ['REALTOR'],
+            ':sub': sub, ':email': normalizedEmail, ':active': 'active', ':existingRole': otherRole,
+            ':newRole': role, ':newRoles': [role],
           },
           ReturnValues: 'ALL_NEW',
         }));
@@ -73,7 +76,7 @@ export function createDynamoUserRepo(opts: { tableName: string; client?: DynamoD
         if (!(error instanceof Error) || error.name !== 'ConditionalCheckFailedException') throw error;
         const current = await readUser(userId);
         return current?.cognitoSub === sub && current.email === normalizedEmail
-          && current.status === 'active' && current.roles.includes('REALTOR') ? current : null;
+          && current.status === 'active' && current.roles.includes(role) ? current : null;
       }
     },
 

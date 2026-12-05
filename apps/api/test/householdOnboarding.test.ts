@@ -32,7 +32,7 @@ function setup(sendInvite?: InviteMailer) {
   const app = createApp({
     verify: async (bearer) => bearer === 'extension' ? { sub: 'realtor', scope: 'truenorth/extension' } : { sub: bearer },
     users: { findByCognitoSub: async (sub) => sub === 'realtor' ? realtor : sub === 'buyer' ? buyer : null,
-      enableRealtor: vi.fn(), createFromIdToken: async () => { throw new Error('No account provisioning'); } },
+      enablePortalRole: vi.fn(), createFromIdToken: async () => { throw new Error('No account provisioning'); } },
     householdOnboarding: { repo, origin: 'https://truenorth.example.test', sendInvite },
   });
   return { client: request(app), repo };

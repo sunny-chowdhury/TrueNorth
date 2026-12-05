@@ -184,7 +184,8 @@ function Conversation({ thread, request, refreshInbox, onBack }: { thread: Messa
   return <div className="tn-messaging-conversation">
     <header className="tn-messaging-header">
       <button type="button" className="tn-messaging-back" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /> Inbox</button>
-      <div><h2>{thread.title}</h2><p>{thread.participants.map(({ name }) => name).join(', ')}</p></div>
+      <div><h2>{thread.title}</h2><p>{thread.participants.map(({ userId, name, role }) => thread.participants.some((person) => person.userId === userId && person.role !== role)
+        ? `${name} (${role === 'BUYER' ? 'Buyer' : 'Realtor'})` : name).join(', ')}</p></div>
     </header>
     <div className="tn-messaging-history" ref={viewport} onScroll={(event) => {
       const area = event.currentTarget;

@@ -6,6 +6,7 @@ import {
   PutCommand,
   QueryCommand,
   TransactWriteCommand,
+  UpdateCommand,
   type TransactWriteCommandInput,
 } from '@aws-sdk/lib-dynamodb';
 import { buyerConsentVersion } from '@truenorth/shared';
@@ -39,10 +40,11 @@ function inMemoryDynamo() {
     const evaluate = (clause: string) => {
       const attribute = /^attribute_(exists|not_exists)\(([^)]+)\)$/.exec(clause);
       if (attribute) return (readPath(attribute[2]!) !== undefined) === (attribute[1] === 'exists');
-      const contains = /^contains\(([^,]+), (:\w+)\)$/.exec(clause);
+      const contains = /^(NOT )?contains\(([^,]+), (:\w+)\)$/.exec(clause);
       if (contains) {
-        const list = readPath(contains[1]!);
-        return Array.isArray(list) && list.includes(values[contains[2]!]);
+        const list = readPath(contains[2]!);
+        const found = Array.isArray(list) && list.includes(values[contains[3]!]);
+        return contains[1] ? !found : found;
       }
       const comparison = /^([#\w.]+) (=|<>|<|>) (:\w+)$/.exec(clause);
       if (!comparison) throw new Error(`Unsupported Dynamo condition: ${clause}`);
@@ -68,6 +70,15 @@ function inMemoryDynamo() {
     });
   }
   function applyUpdate(update: NonNullable<Write['Update']>) {
+    const listAppend = /^SET (#\w+) = list_append\(\1, (:\w+)\)$/.exec(update.UpdateExpression ?? '');
+    if (listAppend) {
+      const item = { ...read(update.TableName!, update.Key!) };
+      const key = update.ExpressionAttributeNames![listAppend[1]!]!;
+      const addition = update.ExpressionAttributeValues![listAppend[2]!] as unknown[];
+      item[key] = [...item[key] as unknown[], ...addition];
+      store(update.TableName!, item);
+      return item;
+    }
     const changes = /^SET (.+?)(?: ADD ([#\w]+) (:\w+))?$/.exec(update.UpdateExpression ?? '');
     if (!changes) throw new Error(`Unsupported Dynamo update: ${update.UpdateExpression}`);
     const item = { ...update.Key!, ...read(update.TableName!, update.Key!) };
@@ -81,6 +92,7 @@ function inMemoryDynamo() {
       item[field] = Number(item[field] ?? 0) + Number(update.ExpressionAttributeValues?.[addParam]);
     }
     store(update.TableName!, item);
+    return item;
   }
   return { send: async (command: unknown) => {
     if (command instanceof GetCommand) {
@@ -91,8 +103,12 @@ function inMemoryDynamo() {
       store(command.input.TableName!, command.input.Item!);
       return {};
     }
+    if (command instanceof UpdateCommand) {
+      checkCondition(command.input);
+      return { Attributes: applyUpdate(command.input) };
+    }
     if (command instanceof QueryCommand) {
-      const { TableName, KeyConditionExpression, ExpressionAttributeNames = {}, ExpressionAttributeValues = {}, Limit, ScanIndexForward } = command.input;
+      const { TableName, KeyConditionExpression, ExpressionAttributeNames = {}, ExpressionAttributeValues = {}, Limit, ScanIndexForward, FilterExpression } = command.input;
       const match = /^([#\w]+) = (:\w+)(?: AND (?:begins_with\(([#\w]+), (:\w+)\)|([#\w]+) BETWEEN (:\w+) AND (:\w+)))?$/.exec(KeyConditionExpression!);
       if (!match) throw new Error(`Unsupported Dynamo query: ${KeyConditionExpression}`);
       const [, partitionField, partitionParam, prefixField, prefixParam, rangeField, rangeStart, rangeEnd] = match;
@@ -105,10 +121,18 @@ function inMemoryDynamo() {
         .filter((item) => prefixParam ? String(item[sortKey]).startsWith(String(ExpressionAttributeValues[prefixParam]))
           : !rangeStart || (String(item[sortKey]) >= String(ExpressionAttributeValues[rangeStart]) && String(item[sortKey]) <= String(ExpressionAttributeValues[rangeEnd!])))
         .sort((left, right) => String(left[sortKey]).localeCompare(String(right[sortKey])) * (ScanIndexForward === false ? -1 : 1));
-      return { Items: items.slice(0, Limit), Count: items.length };
+      const page = items.slice(0, Limit);
+      const filtered = FilterExpression ? page.filter((item) => item.senderId !== ExpressionAttributeValues[':user']
+        || (ExpressionAttributeValues[':role'] !== undefined && item.senderRole !== ExpressionAttributeValues[':role'])) : page;
+      return { Items: filtered, Count: filtered.length };
     }
     if (command instanceof TransactWriteCommand) {
       const writes = command.input.TransactItems!;
+      const targets = writes.map((write) => {
+        const action = (write.ConditionCheck ?? write.Put ?? write.Update)!;
+        return address(action.TableName!, ('Item' in action ? action.Item : action.Key)!);
+      });
+      assert.equal(new Set(targets).size, targets.length, 'DynamoDB transactions must target unique items');
       for (const write of writes) {
         const condition = write.ConditionCheck ?? write.Put ?? write.Update;
         if (!condition || write.Delete) throw new Error('Unsupported Dynamo transaction');
@@ -244,4 +268,56 @@ it('expires and replaces invitation links and accepts the current link only once
   expect(left).toEqual(right);
   expect(await onboarding.listInvites(realtor)).toMatchObject([{ id: first.invite.id, status: 'accepted' }]);
   await expect(onboarding.resendInvite(realtor, first.invite.id)).rejects.toMatchObject({ code: 'INVITE_ACCEPTED' });
+});
+
+it('lets one verified account act as both sides of its own Household', async () => {
+  const client = inMemoryDynamo();
+  const users = createDynamoUserRepo({ tableName: mainTable, client });
+  const realtor = await users.createFromIdToken({ sub: 'same-person', email: 'same@example.test', name: 'Morgan', initialRole: 'REALTOR' });
+  const onboarding = createDynamoHouseholdOnboardingRepo({ tableName: mainTable, client });
+  const messaging = createDynamoMessagingRepo({ mainTable, messagesTable, client });
+  const zillow = createDynamoZillowFeedRepo({ tableName: mainTable, client });
+  const { invite, token } = await onboarding.createInvite(realtor, { email: realtor.email });
+  const actor = await users.enablePortalRole({
+    userId: realtor.userId, sub: realtor.cognitoSub, email: realtor.email, role: 'BUYER',
+  });
+  assert(actor);
+  expect(actor.roles).toEqual(['REALTOR', 'BUYER']);
+
+  const { household } = await onboarding.acceptInvite(actor, token);
+  assert(household);
+  await onboarding.completeOnboarding(actor, {
+    consentVersion: buyerConsentVersion,
+    consents: { terms: true, privacy: true, dataSharing: true },
+    preferences: { locations: ['Tempe'] },
+  });
+  expect(await onboarding.getInvitedHousehold(actor, invite.id)).toMatchObject({
+    household: { householdId: household.householdId, preferences: { locations: ['Tempe'] } },
+  });
+
+  const agent = { userId: actor.userId, role: 'REALTOR' } as const;
+  const buyer = { userId: actor.userId, role: 'BUYER' } as const;
+  const [thread] = await messaging.listThreads(agent);
+  assert(thread);
+  expect(thread.participants).toMatchObject([{ userId: actor.userId, role: 'BUYER' }, { userId: actor.userId, role: 'REALTOR' }]);
+  const outgoing = await messaging.sendMessage(agent, thread.id, { text: 'Take a look at this home.', clientMsgId: 'first-message' });
+  expect(outgoing.message.isMine).toBe(true);
+  expect(await messaging.listThreads(agent)).toMatchObject([{ unreadCount: 0 }]);
+  expect(await messaging.listThreads(buyer)).toMatchObject([{ unreadCount: 1 }]);
+  const incoming = await messaging.listMessages(buyer, thread.id, { limit: 10 });
+  expect(incoming.messages).toMatchObject([{ id: outgoing.message.id, isMine: false }]);
+  await messaging.markRead(buyer, thread.id, outgoing.message.id);
+  expect(await messaging.listThreads(buyer)).toMatchObject([{ unreadCount: 0 }]);
+  expect((await messaging.listMessages(agent, thread.id, { limit: 10 })).messages).toMatchObject([{ seen: true }]);
+  const reply = await messaging.sendMessage(buyer, thread.id, { text: 'I like it.', clientMsgId: 'first-message' });
+  expect(reply.created).toBe(true);
+  expect(await messaging.listThreads(agent)).toMatchObject([{ unreadCount: 1 }]);
+  expect(await messaging.listThreads(buyer)).toMatchObject([{ unreadCount: 0 }]);
+
+  expect(await zillow.listCaptureBuyers(actor.userId)).toMatchObject([{ householdId: household.householdId }]);
+  const capture = await zillow.sendListing(actor.userId, {
+    householdId: household.householdId, propertyId: '12345', url: 'https://www.zillow.com/homedetails/Example/12345_zpid/',
+    beds: 3, baths: 2, sqft: 1600,
+  });
+  expect(await zillow.getBuyerFeed(actor.userId)).toEqual([capture.item]);
 });
