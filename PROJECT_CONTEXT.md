@@ -28,7 +28,7 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 ## Buyer invitations and Household setup
 
-Implemented in the branch. Use separate Google accounts for the Buyer and Realtor roles.
+To test an invitation, use a different Google account for the recipient. Explicit Realtor sign-in can add an unverified Realtor role to an existing Buyer account with the same verified Google identity. The account keeps its Buyer access and Household data.
 
 1. From Realtor Today, select **Invite a buyer**. Use the email the Buyer uses with Google. Share the invitation by email through a configured SES sender, or copy the link and send it directly. **Create new link** replaces the old link. Invitations expire after 14 days.
 2. The Buyer opens the link, signs into Google, and accepts. The API ties the invite to the verified account email captured at registration. It creates the Household, Buyer membership, primary Realtor pairing, and Get Started journey together. A Buyer can have one Household in this release.

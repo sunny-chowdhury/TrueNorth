@@ -35,7 +35,7 @@ const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID;
 export const authEnabled = Boolean(COGNITO_DOMAIN && CLIENT_ID && import.meta.env.VITE_GOOGLE_SIGN_IN_ENABLED === 'true');
 
 export class SessionError extends Error {
-  constructor(public readonly reason: 'expired' | 'cancelled' | 'unavailable' | 'inactive', public readonly returnPath?: string) { super(reason); }
+  constructor(public readonly reason: 'expired' | 'cancelled' | 'unavailable' | 'inactive' | 'realtorAccess', public readonly returnPath?: string) { super(reason); }
 }
 
 function base64url(bytes: Uint8Array) {
@@ -77,8 +77,10 @@ async function callSession(endpoint: string, data?: object) {
     body: data ? JSON.stringify(data) : undefined,
   });
   if (response.status === 401) throw new SessionError('expired');
-  if (response.status === 403 && (await response.json().catch(() => null))?.error?.code === 'ACCOUNT_INACTIVE') {
-    throw new SessionError('inactive');
+  if (response.status === 403) {
+    const code = (await response.json().catch(() => null))?.error?.code;
+    if (code === 'ACCOUNT_INACTIVE') throw new SessionError('inactive');
+    if (code === 'REALTOR_ACCESS_UNAVAILABLE') throw new SessionError('realtorAccess');
   }
   if (!response.ok) throw new SessionError('unavailable');
   return response;
@@ -93,15 +95,16 @@ export async function finishSignIn(search: string): Promise<{ session: Session; 
   const attempt = JSON.parse(raw) as OAuthAttempt;
   if (query.get('state') !== attempt.state || Date.now() - attempt.createdAt > ATTEMPT_TTL) throw new SessionError('expired');
   const returnPath = invitePath(attempt.inviteToken);
+  const retryPath = returnPath ?? (attempt.intent && `/login/${attempt.intent}`);
   const error = query.get('error');
-  if (error) throw new SessionError(error === 'access_denied' ? 'cancelled' : 'unavailable', returnPath);
+  if (error) throw new SessionError(error === 'access_denied' ? 'cancelled' : 'unavailable', retryPath);
   const code = query.get('code');
-  if (!code) throw new SessionError('expired');
+  if (!code) throw new SessionError('expired', retryPath);
   try {
     const response = await callSession('google', { code, redirectUri: callbackUri(), codeVerifier: attempt.verifier, nonce: attempt.nonce, intent: attempt.intent });
     return { session: await response.json() as Session, intent: attempt.intent, returnPath };
   } catch (failure) {
-    throw new SessionError(failure instanceof SessionError ? failure.reason : 'unavailable', returnPath);
+    throw new SessionError(failure instanceof SessionError ? failure.reason : 'unavailable', retryPath);
   }
 }
 

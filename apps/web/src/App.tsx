@@ -15,6 +15,7 @@ const messages = {
   expired: 'Your sign-in session expired. Please try again.',
   cancelled: 'Sign-in was canceled. You can try again whenever you’re ready.',
   unavailable: 'We couldn’t sign you in. Please try again in a moment.',
+  realtorAccess: 'We couldn’t open Realtor access for this Google account. Try your Realtor Google account or contact TrueNorth for help.',
   inactive: 'This account is inactive. Contact the person who invited you for help.',
 };
 
@@ -38,7 +39,8 @@ function Walkthrough() {
 
 function landing(session: Session, intent?: Intent) {
   if (intent && session.user.roles.includes(portals[intent].role)) return portals[intent].path;
-  return Object.values(portals).find(({ role }) => session.user.roles.includes(role))?.path ?? '/account';
+  const available = Object.values(portals).filter(({ role }) => session.user.roles.includes(role));
+  return available.length === 1 ? available[0]!.path : '/account';
 }
 
 function GoogleMark() {
@@ -73,7 +75,7 @@ function SignIn({ intent }: { intent?: Intent }) {
   return <AuthLayout title={heading}>
     <p className="eyebrow">TrueNorth preview</p>
     <h1>{heading}</h1>
-    <p className="auth-description">Continue with Google to sign in or create a preview account.</p>
+    <p className="auth-description">{intent === 'realtor' ? 'Continue with Google to open your Realtor workspace. You can use the same Google account if you already signed in as a buyer.' : 'Continue with Google to sign in or create a preview account.'}</p>
     <button type="button" className="button google-button" disabled={!authEnabled || busy} onClick={continueWithGoogle}>
       {busy ? <LoaderCircle className="spinner" size={20} aria-hidden="true" /> : <GoogleMark />}
       {busy ? 'Opening Google…' : 'Continue with Google'}
@@ -106,7 +108,7 @@ function Callback({ onSignIn }: { onSignIn: (session: Session) => void }) {
     return () => { active = false; };
   }, [location.search, navigate, onSignIn]);
   return <AuthLayout title={error ? 'Sign-in help' : 'Signing you in'}>
-    {error ? <><h1>{error.reason === 'cancelled' ? 'Sign-in canceled' : 'Try signing in again'}</h1><p className="auth-description" role="alert">{messages[error.reason]}</p><Link className="button button-primary" to={error.returnPath ?? "/login"} replace>{error.returnPath ? "Back to invitation" : "Back to sign in"}</Link></>
+    {error ? <><h1>{error.reason === 'cancelled' ? 'Sign-in canceled' : 'Try signing in again'}</h1><p className="auth-description" role="alert">{messages[error.reason]}</p><Link className="button button-primary" to={error.returnPath ?? "/login"} replace>{error.returnPath?.startsWith("/invite/") ? "Back to invitation" : "Back to sign in"}</Link></>
       : <div role="status"><LoaderCircle className="spinner" size={29} aria-hidden="true" /><h1>Signing you in…</h1><p className="auth-description">We’re connecting your Google account to TrueNorth.</p></div>}
   </AuthLayout>;
 }
@@ -138,7 +140,8 @@ function SessionBoundary({ session, onSession }: { session: Session | null; onSe
 
 function PortalAccess({ intent, children }: { intent: Intent; children: (session: Session) => ReactNode }) {
   const session = useOutletContext<Session>();
-  return session.user.roles.includes(portals[intent].role) ? children(session) : <Navigate to={landing(session)} replace />;
+  if (session.user.roles.includes(portals[intent].role)) return children(session);
+  return <Navigate to={intent === 'realtor' ? '/login/realtor' : landing(session)} replace />;
 }
 
 function Account({ onSession }: { onSession: (value: Session | null) => void }) {

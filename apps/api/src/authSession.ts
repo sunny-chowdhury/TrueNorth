@@ -128,9 +128,16 @@ export function authSessionRouter(deps: AuthSessionDependencies) {
         throw signinFailed();
       }
       const { email, name } = identity.data;
-      const user = await deps.users.findByCognitoSub(sub) ?? await deps.users.createFromIdToken({
+      let user = await deps.users.findByCognitoSub(sub) ?? await deps.users.createFromIdToken({
         sub, email, name, initialRole: intent === 'realtor' ? 'REALTOR' : 'BUYER',
       });
+      activeUser(user);
+      if (intent === 'realtor' && !user.roles.includes('REALTOR')) {
+        const realtor = user.roles.includes('BUYER') && user.email === email.toLowerCase()
+          ? await deps.users.enableRealtor({ userId: user.userId, sub, email }) : null;
+        if (!realtor) throw new AppError('This account could not enable Realtor access', 403, 'REALTOR_ACCESS_UNAVAILABLE');
+        user = realtor;
+      }
       sendSession(res, token, activeUser(user));
     } catch (error) {
       next(error);

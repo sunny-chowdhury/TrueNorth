@@ -22,10 +22,16 @@ function setup(existing: UserRecord | null = null) {
   const verifyIdentity = vi.fn(async () => ({
     sub: realtor.cognitoSub, email: realtor.email, email_verified: true, nonce, token_use: 'id',
   }));
+  let currentUser = existing;
   const createFromIdToken = vi.fn(async () => realtor);
+  const enableRealtor = vi.fn(async () => {
+    if (!currentUser) return null;
+    currentUser = { ...currentUser, roles: [...currentUser.roles, 'REALTOR'] };
+    return currentUser;
+  });
   const app = createApp({
     verify: async () => ({ sub: realtor.cognitoSub, token_use: 'access', client_id: 'web-client' }),
-    users: { findByCognitoSub: async () => existing, createFromIdToken },
+    users: { findByCognitoSub: async () => currentUser, createFromIdToken, enableRealtor },
     session: {
       origin, clientId: 'web-client', clientSecret: 'test-secret', domain: 'auth.example.test',
       issuer: 'https://issuer.example.test', request: provider, verifyIdentity,
@@ -33,7 +39,7 @@ function setup(existing: UserRecord | null = null) {
   });
   const post = (route: string) => request(app).post(`/api/v1/auth/${route}`)
     .set('Origin', origin).set('X-Requested-With', 'truenorth');
-  return { post, provider, verifyIdentity, createFromIdToken };
+  return { post, provider, verifyIdentity, createFromIdToken, enableRealtor };
 }
 
 describe('web sign-in session', () => {
@@ -47,14 +53,39 @@ describe('web sign-in session', () => {
     expect(String(provider.mock.calls[0]?.[1]?.body)).toContain(`code_verifier=${login.codeVerifier}`);
   });
 
-  it('keeps existing roles and rejects an identity nonce mismatch', async () => {
+  it('adds Realtor access to the same verified Buyer identity and retains it across refreshes', async () => {
     const buyer = { ...realtor, roles: ['BUYER'] } satisfies UserRecord;
-    const { post, verifyIdentity, createFromIdToken } = setup(buyer);
+    const { post, enableRealtor, createFromIdToken } = setup(buyer);
+    const before = await post('google').send({ ...login, intent: 'buyer' }).expect(200);
+    expect(before.body.user.roles).toEqual(['BUYER']);
+    expect(enableRealtor).not.toHaveBeenCalled();
+
     const response = await post('google').send(login).expect(200);
-    expect(response.body.user.roles).toEqual(['BUYER']);
+    expect(response.body.user).toMatchObject({ userId: buyer.userId, roles: ['BUYER', 'REALTOR'] });
+    expect(enableRealtor).toHaveBeenCalledWith({
+      userId: buyer.userId, sub: buyer.cognitoSub, email: buyer.email,
+    });
+    const refresh = await post('refresh').set('Cookie', `${cookieName}=rotated-token`).expect(200);
+    expect(refresh.body.user.roles).toEqual(['BUYER', 'REALTOR']);
+    await post('google').send(login).expect(200);
+    expect(enableRealtor).toHaveBeenCalledTimes(1);
+    expect(createFromIdToken).not.toHaveBeenCalled();
+  });
+
+  it('requires a matching verified identity and an active Buyer account to enable Realtor access', async () => {
+    const buyer = { ...realtor, roles: ['BUYER'] } satisfies UserRecord;
+    const { post, verifyIdentity, enableRealtor } = setup(buyer);
     verifyIdentity.mockResolvedValueOnce({ sub: realtor.cognitoSub, email: realtor.email, email_verified: true, nonce: 'wrong', token_use: 'id' });
     await post('google').send(login).expect(401);
-    expect(createFromIdToken).not.toHaveBeenCalled();
+    verifyIdentity.mockResolvedValueOnce({ sub: realtor.cognitoSub, email: 'another@example.test', email_verified: true, nonce, token_use: 'id' });
+    await post('google').send(login).expect(403).expect(({ body }) => {
+      expect(body.error.code).toBe('REALTOR_ACCESS_UNAVAILABLE');
+    });
+    expect(enableRealtor).not.toHaveBeenCalled();
+
+    const suspended = setup({ ...buyer, status: 'suspended' });
+    await suspended.post('google').send(login).expect(403);
+    expect(suspended.enableRealtor).not.toHaveBeenCalled();
   });
 
   it('rejects a cross-origin POST and a callback URI supplied for another site', async () => {

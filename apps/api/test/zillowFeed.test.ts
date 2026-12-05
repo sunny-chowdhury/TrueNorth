@@ -67,6 +67,7 @@ function setup({ active = true, canPin = true } = {}) {
       findByCognitoSub: async (sub): Promise<UserRecord> => ({
         userId: sub, cognitoSub: sub, status: 'active', roles: [sub === 'agent' ? 'REALTOR' : 'BUYER'], email: `${sub}@example.test`, createdAt: '',
       }),
+      enableRealtor: async () => { throw new Error('No Realtor setup'); },
       createFromIdToken: async () => { throw new Error('No account provisioning'); },
     },
     zillowFeed: createDynamoZillowFeedRepo({ tableName: 'fixture-main', client }),

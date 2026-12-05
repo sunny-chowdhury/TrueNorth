@@ -1,5 +1,5 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { keys, sha256Hex, UserRole } from '@truenorth/shared';
 
 export interface UserRecord {
@@ -19,6 +19,7 @@ export interface UserRecord {
  */
 export interface UserRepo {
   findByCognitoSub(sub: string): Promise<UserRecord | null>;
+  enableRealtor(input: { userId: string; sub: string; email: string }): Promise<UserRecord | null>;
   createFromIdToken(input: { sub: string; email: string; name?: string; initialRole?: 'BUYER' | 'REALTOR' }): Promise<UserRecord>;
 }
 
@@ -50,6 +51,30 @@ export function createDynamoUserRepo(opts: { tableName: string; client?: DynamoD
       }));
       const hit = found.Items?.[0];
       return hit ? readUser(hit.userId as string) : null;
+    },
+
+    async enableRealtor({ userId, sub, email }) {
+      const normalizedEmail = email.toLowerCase();
+      try {
+        const result = await doc.send(new UpdateCommand({
+          TableName: opts.tableName,
+          Key: keys.user(userId),
+          UpdateExpression: 'SET #roles = list_append(#roles, :realtorList)',
+          ConditionExpression: '#sub = :sub AND #email = :email AND #status = :active AND contains(#roles, :buyer) AND NOT contains(#roles, :realtor)',
+          ExpressionAttributeNames: { '#roles': 'roles', '#sub': 'cognitoSub', '#email': 'email', '#status': 'status' },
+          ExpressionAttributeValues: {
+            ':sub': sub, ':email': normalizedEmail, ':active': 'active', ':buyer': 'BUYER',
+            ':realtor': 'REALTOR', ':realtorList': ['REALTOR'],
+          },
+          ReturnValues: 'ALL_NEW',
+        }));
+        return (result.Attributes as UserRecord | undefined) ?? null;
+      } catch (error) {
+        if (!(error instanceof Error) || error.name !== 'ConditionalCheckFailedException') throw error;
+        const current = await readUser(userId);
+        return current?.cognitoSub === sub && current.email === normalizedEmail
+          && current.status === 'active' && current.roles.includes('REALTOR') ? current : null;
+      }
     },
 
     async createFromIdToken({ sub, email, name, initialRole = 'BUYER' }) {
