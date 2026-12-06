@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { HouseholdReadiness, ReadinessAction } from '../../../../packages/shared/src/householdReadiness';
-import { PortalBrand, PortalDialog } from './PortalChrome';
+import { PortalDialog } from './PortalChrome';
 import './household-readiness.css';
 
 async function fetchReadiness(accessToken: string, householdId: string, role: 'BUYER' | 'REALTOR', options: RequestInit = {}) {
@@ -107,15 +107,15 @@ const recordCopy = {
   },
 } satisfies Record<ReadinessAction, { label: string; title: string; detail: string }>;
 
-export function RealtorReadiness({ accessToken }: { accessToken: string }) {
-  const { householdId = '' } = useParams();
+export function RealtorReadiness({ accessToken, householdId, onRecorded }: {
+  accessToken: string; householdId: string; onRecorded: (readiness: HouseholdReadiness) => void;
+}) {
   const [readiness, setReadiness] = useState<HouseholdReadiness>();
   const [action, setAction] = useState<ReadinessAction>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
 
-  useEffect(() => { document.title = 'Get Ready checklist | TrueNorth'; }, []);
   useEffect(() => {
     const controller = new AbortController();
     setError('');
@@ -133,9 +133,11 @@ export function RealtorReadiness({ accessToken }: { accessToken: string }) {
     setPending(true);
     setError('');
     try {
-      setReadiness(await fetchReadiness(accessToken, householdId, 'REALTOR', {
+      const updated = await fetchReadiness(accessToken, householdId, 'REALTOR', {
         method: 'PATCH', body: JSON.stringify({ action }),
-      }));
+      });
+      setReadiness(updated);
+      onRecorded(updated);
       setAction(undefined);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'We couldn’t record that step. Please try again.');
@@ -144,23 +146,14 @@ export function RealtorReadiness({ accessToken }: { accessToken: string }) {
     }
   }
 
-  return <div className="portal">
-    <header className="buyer-chrome">
-      <PortalBrand to="/realtor/today" />
-      <Link to="/realtor/invites">Back to Buyer invitations</Link>
-      <Link className="buyer-account" to="/account">Account</Link>
-    </header>
-    <main className="portal-content buyer-main realtor-readiness">
-      <div className="portal-intro">
-        <p>{readiness?.displayName ?? 'Buyer workspace'}</p>
-        <h1>Get Ready checklist</h1>
-      </div>
+  return <section aria-label="Get Ready checklist">
       {!readiness && !error && <p role="status">Loading checklist…</p>}
       {!action && error && <div className="readiness-actions">
         <p role="alert">{error}</p>
         <button type="button" className="portal-button" onClick={() => setRefresh((value) => value + 1)}>Refresh checklist</button>
       </div>}
       {readiness && <section className="portal-panel readiness-panel" aria-label="Readiness steps">
+        <h2>Get Ready checklist</h2>
         <Checklist readiness={readiness} />
         <p role="status">{readiness.tourAllowed
           ? 'This buyer can request tours.'
@@ -176,7 +169,6 @@ export function RealtorReadiness({ accessToken }: { accessToken: string }) {
             <button type="button" className="portal-button" onClick={() => setAction('waive_preapproval')}>{recordCopy.waive_preapproval.label}</button>}
         </div>}
       </section>}
-    </main>
     {action && <PortalDialog title={recordCopy[action].title} onClose={() => { setAction(undefined); }}>
       <p>{recordCopy[action].detail}</p>
       {error && <p role="alert">{error}</p>}
@@ -184,5 +176,5 @@ export function RealtorReadiness({ accessToken }: { accessToken: string }) {
         {pending ? 'Saving…' : recordCopy[action].label}
       </button>
     </PortalDialog>}
-  </div>;
+  </section>;
 }

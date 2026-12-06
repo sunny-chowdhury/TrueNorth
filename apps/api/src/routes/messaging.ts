@@ -33,6 +33,9 @@ export function messagingRouter(repo: MessagingRepo) {
   router.get('/', endpoint(async (actor, _req, res) => {
     res.json({ threads: await repo.listThreads(actor) });
   }));
+  router.get('/:id', validate(z.object({ params })), endpoint(async (actor, req, res) => {
+    res.json({ thread: await repo.getThread(actor, req.params.id!) });
+  }));
   router.get('/:id/messages', validate(z.object({ params, query: messageQuery })), endpoint(async (actor, req, res) => {
     res.json(await repo.listMessages(actor, req.params.id!, req.query as unknown as z.infer<typeof messageQuery>));
   }));

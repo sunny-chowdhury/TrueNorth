@@ -274,11 +274,14 @@ function BuyerTourDialog({
   </PortalDialog>;
 }
 
-export function RealtorTourRequests({ accessToken }: { accessToken: string }) {
+export function RealtorTourRequests({ accessToken, householdId }: { accessToken: string; householdId?: string }) {
   const headingId = useId();
   const read = useCallback(
-    (signal: AbortSignal) => request<{ tours: TourRequest[] }>('/realtor/tours', accessToken, 'REALTOR', { signal }),
-    [accessToken],
+    (signal: AbortSignal) => request<{ tours: TourRequest[] }>(
+      householdId ? `/realtor/households/${encodeURIComponent(householdId)}/tours` : '/realtor/tours',
+      accessToken, 'REALTOR', { signal },
+    ),
+    [accessToken, householdId],
   );
   const { snapshot, loadError, refresh, change } = usePollingSnapshot(read);
   const [selected, setSelected] = useState<TourRequest>();

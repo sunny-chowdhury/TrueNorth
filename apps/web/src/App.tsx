@@ -6,7 +6,7 @@ import { Marketing, PhotoSlot } from './Marketing';
 import { BuyerInvitation, BuyerWorkspace } from './onboarding/BuyerOnboarding';
 import { RealtorInvites } from './onboarding/RealtorInvites';
 import { BuyerHome, LiveBuyerHome } from './portal/BuyerHome';
-import { RealtorReadiness } from './portal/HouseholdReadiness';
+import { BuyerReadinessRedirect, BuyerWorkspaceRoute, RealtorPipeline } from './portal/RealtorPipeline';
 import { PortalMessages } from './portal/PortalMessages';
 import { RealtorToday } from './portal/RealtorToday';
 import { authEnabled, beginSignIn, finishSignIn, type Intent, refreshSession, type Session, SessionError, signOut, takeInviteAfterSignOut } from './session';
@@ -222,7 +222,9 @@ export function App() {
       <Route path="/buyer/messages" element={<PortalAccess intent="buyer">{(session) => <BuyerWorkspace key={`messages:${session.user.userId}`} session={session}>{() => <PortalMessages accessToken={session.accessToken} role="BUYER" />}</BuyerWorkspace>}</PortalAccess>} />
       <Route path="/realtor" element={<Navigate to={portals.realtor.path} replace />} />
       <Route path="/realtor/today" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorToday accessToken={accessToken} />}</PortalAccess>} />
-      <Route path="/realtor/households/:householdId/readiness" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorReadiness accessToken={accessToken} />}</PortalAccess>} />
+      <Route path="/realtor/pipeline" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorPipeline accessToken={accessToken} />}</PortalAccess>} />
+      <Route path="/realtor/households/:householdId" element={<PortalAccess intent="realtor">{({ accessToken }) => <BuyerWorkspaceRoute accessToken={accessToken} />}</PortalAccess>} />
+      <Route path="/realtor/households/:householdId/readiness" element={<PortalAccess intent="realtor">{() => <BuyerReadinessRedirect />}</PortalAccess>} />
       <Route path="/realtor/invites" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorInvites accessToken={accessToken} />}</PortalAccess>} />
       <Route path="/realtor/messages" element={<PortalAccess intent="realtor">{({ accessToken }) => <PortalMessages accessToken={accessToken} role="REALTOR" />}</PortalAccess>} />
     </Route>

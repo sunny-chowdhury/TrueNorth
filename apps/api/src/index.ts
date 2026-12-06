@@ -5,6 +5,7 @@ import { createDynamoUserRepo } from './repo/users';
 import { createDynamoMessagingRepo } from './repo/messaging';
 import { createDynamoZillowFeedRepo } from './repo/zillowFeed';
 import { createDynamoHouseholdOnboardingRepo } from './repo/householdOnboarding';
+import { createDynamoRealtorPipelineRepo } from './repo/realtorPipeline';
 import { createDynamoListingActionsRepo } from './repo/listingActions';
 import { createDynamoHouseholdReadinessRepo } from './repo/householdReadiness';
 import { createSesInviteMailer } from './services/inviteMailer';
@@ -29,6 +30,7 @@ const app = createApp({
   }),
   users: createDynamoUserRepo({ tableName: mainTable }),
   messaging: process.env.TABLE_MESSAGES ? createDynamoMessagingRepo({ mainTable, messagesTable: process.env.TABLE_MESSAGES }) : undefined,
+  realtorPipeline: createDynamoRealtorPipelineRepo({ tableName: mainTable }),
   listingActions: createDynamoListingActionsRepo({ tableName: mainTable }),
   readiness: createDynamoHouseholdReadinessRepo({ tableName: mainTable }),
   zillowFeed: createDynamoZillowFeedRepo({ tableName: mainTable }),

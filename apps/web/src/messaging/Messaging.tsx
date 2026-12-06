@@ -11,6 +11,7 @@ type MessageRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 export interface MessagingProps {
   accessToken: string;
   role: MessagingRole;
+  onlyThreadId?: string;
   onUnreadChange?: (count: number) => void;
 }
 
@@ -44,7 +45,7 @@ function mergeMessages(current: ThreadMessage[], received: ThreadMessage[]) {
   return [...merged.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export function Messaging({ accessToken, role, onUnreadChange }: MessagingProps) {
+export function Messaging({ accessToken, role, onlyThreadId, onUnreadChange }: MessagingProps) {
   const [threads, setThreads] = useState<MessageThread[]>();
   const [selectedId, setSelectedId] = useState<string>();
   const [error, setError] = useState('');
@@ -68,18 +69,25 @@ export function Messaging({ accessToken, role, onUnreadChange }: MessagingProps)
   const refreshInbox = useCallback(async (signal?: AbortSignal) => {
     const version = ++operation.current;
     try {
-      const result = await request<{ threads: MessageThread[] }>('', { signal });
+      const result = onlyThreadId
+        ? [ (await request<{ thread: MessageThread }>(`/${encodeURIComponent(onlyThreadId)}`, { signal })).thread ]
+        : (await request<{ threads: MessageThread[] }>('', { signal })).threads;
       if (signal?.aborted || version !== operation.current) return;
-      setThreads(result.threads);
+      setThreads(result);
       setError('');
     } catch (error) {
       if (!signal?.aborted && version === operation.current) setError(error instanceof Error ? error.message : 'Could not load conversations.');
     }
-  }, [request]);
+  }, [request, onlyThreadId]);
   usePoll(refreshInbox);
   useEffect(() => { if (threads) onUnreadChange?.(threads.reduce((total, thread) => total + thread.unreadCount, 0)); }, [onUnreadChange, threads]);
 
-  const selected = threads?.find((thread) => thread.id === selectedId);
+  const selected = threads?.find((thread) => thread.id === (onlyThreadId ?? selectedId));
+  if (onlyThreadId) return <section className="tn-messaging tn-messaging--focused" aria-label="Buyer conversation">
+    {error && <div className="tn-messaging-error" role="alert">{error} <button type="button" onClick={() => { void refreshInbox(); }}>Try again</button></div>}
+    {!selected && !error && <p className="tn-messaging-inbox-status" role="status">Loading conversation…</p>}
+    {selected && <Conversation key={selected.id} thread={selected} request={request} refreshInbox={refreshInbox} />}
+  </section>;
   return <section className={`tn-messaging ${mobileInbox ? 'tn-messaging--inbox' : 'tn-messaging--thread'}`} aria-label="Messages">
     <aside className="tn-messaging-inbox">
       <header className="tn-messaging-header"><h2>Messages</h2>{threads?.length ? <span>{threads.length} {threads.length === 1 ? 'conversation' : 'conversations'}</span> : null}</header>
@@ -104,7 +112,7 @@ export function Messaging({ accessToken, role, onUnreadChange }: MessagingProps)
   </section>;
 }
 
-function Conversation({ thread, request, refreshInbox, onBack }: { thread: MessageThread; request: MessageRequest; refreshInbox: () => Promise<void>; onBack: () => void }) {
+function Conversation({ thread, request, refreshInbox, onBack }: { thread: MessageThread; request: MessageRequest; refreshInbox: () => Promise<void>; onBack?: () => void }) {
   const [messages, setMessages] = useState<ThreadMessage[]>();
   const [nextCursor, setNextCursor] = useState<string | null>();
   const [error, setError] = useState('');
@@ -183,7 +191,7 @@ function Conversation({ thread, request, refreshInbox, onBack }: { thread: Messa
   const tooLong = textBytes(draft.trim()) > MESSAGE_TEXT_LIMIT;
   return <div className="tn-messaging-conversation">
     <header className="tn-messaging-header">
-      <button type="button" className="tn-messaging-back" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /> Inbox</button>
+      {onBack && <button type="button" className="tn-messaging-back" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" /> Inbox</button>}
       <div><h2>{thread.title}</h2><p>{thread.participants.map(({ userId, name, role }) => thread.participants.some((person) => person.userId === userId && person.role !== role)
         ? `${name} (${role === 'BUYER' ? 'Buyer' : 'Realtor'})` : name).join(', ')}</p></div>
     </header>

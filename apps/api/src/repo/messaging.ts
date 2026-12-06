@@ -3,7 +3,7 @@ import {
   DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand,
   type QueryCommandInput, type TransactWriteCommandInput,
 } from '@aws-sdk/lib-dynamodb';
-import { keys, prefixes, type Key, type MessagePage, type MessageThread, type MessagingRole, type ThreadMessage, type ThreadParticipant } from '@truenorth/shared';
+import { householdThreadId, keys, prefixes, type Key, type MessagePage, type MessageThread, type MessagingRole, type ThreadMessage, type ThreadParticipant } from '@truenorth/shared';
 import { decodeTime, ulid } from 'ulid';
 import { ConflictError, NotFoundError } from '../utils/errors';
 
@@ -13,6 +13,7 @@ export const isThreadId = (value: string) => THREAD_ID.test(value);
 
 export interface MessagingActor { userId: string; role: MessagingRole }
 export interface MessagingRepo {
+  getThread(actor: MessagingActor, threadId: string): Promise<MessageThread>;
   listThreads(actor: MessagingActor): Promise<MessageThread[]>;
   listMessages(actor: MessagingActor, threadId: string, options: { limit: number; cursor?: string }): Promise<MessagePage>;
   sendMessage(actor: MessagingActor, threadId: string, input: { text: string; clientMsgId: string }): Promise<{ message: ThreadMessage; created: boolean }>;
@@ -48,7 +49,7 @@ interface ThreadAccess {
 
 type Item = Record<string, unknown>;
 type TransactionItem = NonNullable<TransactWriteCommandInput['TransactItems']>[number];
-const threadIdFor = (pairing: Pairing) => `hp_${pairing.householdId}_${pairing.pairingId}`;
+const threadIdFor = (pairing: Pairing) => householdThreadId(pairing.householdId, pairing.pairingId);
 const isTransactionCanceled = (error: unknown) => error instanceof Error && error.name === 'TransactionCanceledException';
 const isConditionalFailure = (error: unknown) => error instanceof Error && error.name === 'ConditionalCheckFailedException';
 
@@ -289,6 +290,9 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
   }
 
   return {
+    async getThread(actor, threadId) {
+      return summarize(actor, await requireAccess(actor, threadId), new Map());
+    },
     async listThreads(actor) {
       const options = await candidates(actor);
       const unique = new Map(options.map((pairing) => [threadIdFor(pairing), pairing]));

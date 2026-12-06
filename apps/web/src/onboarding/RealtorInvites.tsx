@@ -243,7 +243,7 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
       {preferencesError && <p role="alert">We couldn’t load preferences. Close this window and try again.</p>}
       {sharedHousehold === undefined && !preferencesError && <p role="status">Loading preferences…</p>}
       {sharedHousehold === null && <p>Preferences will appear once your buyer finishes setup, while you’re paired with their Household.</p>}
-      {sharedHousehold && <Link className="portal-button portal-button--primary" to={`/realtor/households/${encodeURIComponent(sharedHousehold.householdId)}/readiness`}>Open Get Ready checklist</Link>}
+      {sharedHousehold && <Link className="portal-button portal-button--primary" to={`/realtor/households/${encodeURIComponent(sharedHousehold.householdId)}`}>Open buyer workspace</Link>}
       {sharedPreferences && <dl className="portal-data">
         <dt>Areas</dt><dd>{sharedPreferences.locations.join(', ')}</dd>
         {sharedPreferences.budgetMin !== undefined && <><dt>Minimum budget</dt><dd>{currency.format(sharedPreferences.budgetMin)}</dd></>}

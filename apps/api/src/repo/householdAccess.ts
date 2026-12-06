@@ -1,4 +1,4 @@
-import { GetCommand, type DynamoDBDocumentClient, type TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand, type QueryCommandInput, type DynamoDBDocumentClient, type TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
 import { keys, type Key } from '@truenorth/shared';
 import { NotFoundError } from '../utils/errors';
 
@@ -18,6 +18,25 @@ export function createHouseholdAccess({ tableName, client }: { tableName: string
   async function get<T>(key: Key): Promise<T | undefined> {
     const { Item } = await client.send(new GetCommand({ TableName: tableName, Key: key, ConsistentRead: true }));
     return Item as T | undefined;
+  }
+
+  async function queryByPrefix<T>(partition: string, prefix: string, index = false) {
+    const items: T[] = [];
+    let cursor: QueryCommandInput['ExclusiveStartKey'];
+    do {
+      const result = await client.send(new QueryCommand({
+        TableName: tableName,
+        IndexName: index ? 'GSI1' : undefined,
+        ConsistentRead: !index,
+        KeyConditionExpression: '#pk = :pk AND begins_with(#sk, :prefix)',
+        ExpressionAttributeNames: { '#pk': index ? 'GSI1PK' : 'PK', '#sk': index ? 'GSI1SK' : 'SK' },
+        ExpressionAttributeValues: { ':pk': partition, ':prefix': prefix },
+        ExclusiveStartKey: cursor,
+      }));
+      items.push(...(result.Items as T[] ?? []));
+      cursor = result.LastEvaluatedKey;
+    } while (cursor);
+    return items;
   }
 
   async function primaryPairing(householdId: string): Promise<PrimaryPairing | undefined> {
@@ -44,9 +63,9 @@ export function createHouseholdAccess({ tableName, client }: { tableName: string
     return profile;
   }
 
-  async function requireRealtor(userId: string, householdId: string): Promise<{ profile: HouseholdProfile; pairing: PrimaryPairing }> {
+  async function requireRealtor(userId: string, householdId: string, { includePending = false } = {}): Promise<{ profile: HouseholdProfile; pairing: PrimaryPairing }> {
     const [profile, pairing] = await Promise.all([get<HouseholdProfile>(keys.household(householdId)), primaryPairing(householdId)]);
-    if (!profile || profile.onboardingStep === 'pending' || pairing?.userId !== userId) throw new NotFoundError('Household');
+    if (!profile || (!includePending && profile.onboardingStep === 'pending') || pairing?.userId !== userId) throw new NotFoundError('Household');
     return { profile, pairing };
   }
 
@@ -86,5 +105,5 @@ export function createHouseholdAccess({ tableName, client }: { tableName: string
     ];
   }
 
-  return { get, requireBuyer, primaryPairing, requireRealtor, activeHouseholdCheck, memberCheck, primaryPairingChecks };
+  return { get, queryByPrefix, requireBuyer, primaryPairing, requireRealtor, activeHouseholdCheck, memberCheck, primaryPairingChecks };
 }

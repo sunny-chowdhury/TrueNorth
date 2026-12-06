@@ -136,7 +136,7 @@ describe('paired messaging', () => {
 
 describe('messaging HTTP contract', () => {
   const user: UserRecord = { userId: 'buyer', cognitoSub: 'sub', email: 'buyer@example.test', roles: ['BUYER', 'ADMIN'], status: 'active', createdAt: 'now' };
-  const repository = () => ({ listThreads: vi.fn(async () => []), listMessages: vi.fn(), sendMessage: vi.fn(), markRead: vi.fn() }) satisfies MessagingRepo;
+  const repository = () => ({ getThread: vi.fn(), listThreads: vi.fn(async () => []), listMessages: vi.fn(), sendMessage: vi.fn(), markRead: vi.fn() }) satisfies MessagingRepo;
   const appFor = (messaging: MessagingRepo, scope = '') => createApp({
     verify: async () => ({ sub: 'sub', scope }), users: { findByCognitoSub: async () => user, enablePortalRole: vi.fn(), createFromIdToken: vi.fn() }, messaging,
   });

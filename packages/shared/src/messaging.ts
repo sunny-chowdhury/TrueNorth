@@ -32,3 +32,5 @@ export interface MessagePage {
 }
 
 export const MESSAGE_TEXT_LIMIT = 8_192;
+
+export const householdThreadId = (householdId: string, pairingId: string) => `hp_${householdId}_${pairingId}`;

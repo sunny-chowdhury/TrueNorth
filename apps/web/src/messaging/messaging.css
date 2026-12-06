@@ -66,3 +66,5 @@
   .tn-messaging-back { display: inline-flex; align-items: center; gap: 4px; padding: 8px 0; }
   .tn-messaging-composer textarea { font-size: 1rem; }
 }
+
+.tn-messaging.tn-messaging--focused { grid-template-columns: minmax(0, 1fr); }

@@ -1,0 +1,94 @@
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import {
+  DEFAULT_TEMPLATE, householdThreadId, keys, listingReactions, prefixes, ZillowFeedEntrySchema,
+  type BuyerOnboardingInput, type ListingReaction, type PipelineBuyer, type RealtorBuyerWorkspace, type StageKey,
+} from '@truenorth/shared';
+import { NotFoundError } from '../utils/errors';
+import { createHouseholdAccess, type HouseholdProfile } from './householdAccess';
+
+interface Journey {
+  stage?: StageKey;
+  paused?: boolean;
+  readiness?: { buyerAgreement?: unknown; preApproval?: unknown };
+}
+
+function summarize(householdId: string, profile: HouseholdProfile, journey?: Journey): PipelineBuyer {
+  const onboardingRequired = profile.onboardingStep === 'pending';
+  const stage = DEFAULT_TEMPLATE.stages.find(({ key }) => key === journey?.stage)?.key ?? null;
+  const paused = journey?.paused === true;
+  let nextAction = 'Open buyer workspace';
+  if (paused) nextAction = 'Journey paused';
+  else if (onboardingRequired || stage === 'get_started') nextAction = 'Buyer to finish setup';
+  else if (stage === 'get_ready') {
+    if (!journey?.readiness?.buyerAgreement) nextAction = 'Record signed agreement';
+    else if (!journey.readiness.preApproval) nextAction = 'Record or waive pre-approval';
+  } else if (stage === 'search_tour') nextAction = 'Review homes and tours';
+  return { householdId, displayName: profile.displayName || 'Buyer household', stage, paused, onboardingRequired, nextAction };
+}
+
+export function createDynamoRealtorPipelineRepo({ tableName, client }: { tableName: string; client?: DynamoDBDocumentClient }) {
+  const db = client ?? DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
+  const access = createHouseholdAccess({ tableName, client: db });
+  const readJourney = (id: string) => access.get<Journey>(keys.journey(id));
+  const authorizedBuyer = (userId: string, id: string) => access.requireRealtor(userId, id, { includePending: true });
+
+  async function listBuyers(userId: string) {
+    const profiles = await access.queryByPrefix<{ PK: string; SK: string; userId: string }>(
+      keys.realtorByUser(userId, '').GSI1PK, prefixes.realtors, true);
+    const ids = await Promise.all(profiles.filter((profile) => profile.userId === userId
+      && profile.PK.startsWith(prefixes.realtors) && profile.SK === keys.realtor('').SK).map(async (profile) => {
+      const pairings = await access.queryByPrefix<{ householdId?: string }>(profile.PK, prefixes.households, true);
+      return pairings.flatMap(({ householdId }) => typeof householdId === 'string' ? [householdId] : []);
+    }));
+    const buyers = await Promise.all([...new Set(ids.flat())].map(async (id) => {
+      try {
+        const { profile } = await authorizedBuyer(userId, id);
+        return summarize(id, profile, await readJourney(id));
+      } catch (error) {
+        if (!(error instanceof NotFoundError)) throw error;
+      }
+    }));
+    return buyers.filter((buyer) => buyer !== undefined)
+      .sort((a, b) => a.displayName.localeCompare(b.displayName) || a.householdId.localeCompare(b.householdId));
+  }
+
+  async function getBuyer(userId: string, id: string): Promise<RealtorBuyerWorkspace> {
+    const { profile, pairing } = await authorizedBuyer(userId, id);
+    const buyer = summarize(id, profile, await readJourney(id));
+    if (buyer.onboardingRequired) return { ...buyer, preferences: null, threadId: null, listings: [] };
+
+    const { PK } = keys.household(id);
+    const [feed, reactions, members, saved, storedPairing] = await Promise.all([
+      access.queryByPrefix<{ status: string; sentBy?: string; snapshot?: { kind?: string }; SK: string }>(PK, prefixes.feed),
+      access.queryByPrefix<{ userId: string; listingId: string; reaction: ListingReaction; SK: string }>(PK, prefixes.reactions),
+      access.queryByPrefix<{ userId: string; SK: string }>(PK, prefixes.householdMembers),
+      access.get<{ preferences: BuyerOnboardingInput['preferences']; consents?: { dataSharing?: boolean }; completedAt?: string }>(keys.prefsCurrent(id)),
+      access.get<{ permissions?: { canMessage?: boolean } }>(keys.pairing(id, pairing.realtorId, pairing.pairingId)),
+    ]);
+    const memberIds = new Set(members.filter(({ userId, SK }) => keys.member(id, userId).SK === SK).map(({ userId }) => userId));
+    const reactionsByListing = new Map<string, Partial<Record<ListingReaction, number>>>();
+    for (const { listingId, userId, reaction, SK } of reactions) {
+      if (!memberIds.has(userId) || keys.reaction(id, listingId, userId).SK !== SK || !listingReactions.includes(reaction)) continue;
+      const totals = reactionsByListing.get(listingId) ?? {};
+      totals[reaction] = (totals[reaction] ?? 0) + 1;
+      reactionsByListing.set(listingId, totals);
+    }
+    const listings = feed.flatMap((entry) => {
+      if (entry.status !== 'sent' || entry.sentBy !== userId || entry.snapshot?.kind !== 'zillow') return [];
+      const { success, data: listing } = ZillowFeedEntrySchema.safeParse(entry.snapshot);
+      return success && listing.householdId === id && entry.SK === keys.feedItem(id, listing.listingId).SK
+        ? [{ listing, reactions: reactionsByListing.get(listing.listingId) ?? {} }] : [];
+    }).sort((a, b) => b.listing.sentAt.localeCompare(a.listing.sentAt));
+
+    return {
+      ...buyer, listings,
+      preferences: saved?.completedAt && saved.consents?.dataSharing === true ? saved.preferences : null,
+      threadId: storedPairing?.permissions?.canMessage === true ? householdThreadId(id, pairing.pairingId) : null,
+    };
+  }
+
+  return { listBuyers, getBuyer };
+}
+
+export type RealtorPipelineRepo = ReturnType<typeof createDynamoRealtorPipelineRepo>;

@@ -1,5 +1,5 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, QueryCommand, TransactWriteCommand, type QueryCommandInput } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 import {
   checkGate, DEFAULT_TEMPLATE, keys, listingReactions, prefixes, ZillowFeedEntrySchema,
   type BuyerListingActionState, type Key, type ListingReaction, type StageKey, type TourGate, type TourRequest, type TourResponseStatus,
@@ -44,25 +44,6 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
 }) {
   const db = client ?? DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
   const access = createHouseholdAccess({ tableName, client: db });
-
-  async function queryByPrefix<T>(partition: string, prefix: string, index = false) {
-    const items: T[] = [];
-    let next: QueryCommandInput['ExclusiveStartKey'];
-    do {
-      const result = await db.send(new QueryCommand({
-        TableName: tableName,
-        IndexName: index ? 'GSI1' : undefined,
-        ConsistentRead: !index,
-        KeyConditionExpression: '#pk = :pk AND begins_with(#sk, :prefix)',
-        ExpressionAttributeNames: { '#pk': index ? 'GSI1PK' : 'PK', '#sk': index ? 'GSI1SK' : 'SK' },
-        ExpressionAttributeValues: { ':pk': partition, ':prefix': prefix },
-        ExclusiveStartKey: next,
-      }));
-      items.push(...(result.Items as T[] ?? []));
-      next = result.LastEvaluatedKey;
-    } while (next);
-    return items;
-  }
 
   async function getTourGate(householdId: string): Promise<TourGate> {
     const journey = await access.get<TourJourney>(keys.journey(householdId));
@@ -129,8 +110,8 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
     const [gate, pairing, reactions, tours] = await Promise.all([
       getTourGate(householdId),
       access.primaryPairing(householdId),
-      queryByPrefix<{ SK: string; userId: string; listingId: string; reaction: ListingReaction }>(PK, prefixes.reactions),
-      queryByPrefix<TourRecord & Key>(PK, prefixes.tours),
+      access.queryByPrefix<{ SK: string; userId: string; listingId: string; reaction: ListingReaction }>(PK, prefixes.reactions),
+      access.queryByPrefix<TourRecord & Key>(PK, prefixes.tours),
     ]);
     return {
       gate: pairing ? gate : unavailableGate,
@@ -193,10 +174,20 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
     }
   }
 
+  async function listHouseholdTours(userId: string, householdId: string) {
+    const { pairing } = await access.requireRealtor(userId, householdId);
+    const { PK } = keys.household(householdId);
+    const tours = await access.queryByPrefix<TourRecord & Key>(PK, prefixes.tours);
+    return tours.filter((tour) => tour.householdId === householdId
+      && keys.tourRequest(householdId, tour.listingId).SK === tour.SK
+      && tourBelongsTo(tour, pairing)).map(tourDto)
+      .sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
+  }
+
   async function listRealtorTours(userId: string): Promise<TourRequest[]> {
-    const profiles = await queryByPrefix<{ PK: string; GSI1SK: string; userId: string }>(keys.realtorByUser(userId, '').GSI1PK, prefixes.realtors, true);
+    const profiles = await access.queryByPrefix<{ PK: string; GSI1SK: string; userId: string }>(keys.realtorByUser(userId, '').GSI1PK, prefixes.realtors, true);
     const requests = await Promise.all(profiles.filter((profile) => profile.userId === userId && profile.GSI1SK === profile.PK)
-      .map((profile) => queryByPrefix<TourRecord & Key>(profile.PK, prefixes.tours, true)));
+      .map((profile) => access.queryByPrefix<TourRecord & Key>(profile.PK, prefixes.tours, true)));
     const householdIds = [...new Set(requests.flat().map(({ householdId }) => householdId))];
     const pairings = new Map(await Promise.all(householdIds.map(async (householdId) => {
       const active = await access.requireRealtor(userId, householdId).catch((error: unknown) => {
@@ -250,7 +241,7 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
     }
   }
 
-  return { getBuyerActions, setReaction, requestTour, listRealtorTours, respondToTour };
+  return { getBuyerActions, setReaction, requestTour, listRealtorTours, listHouseholdTours, respondToTour };
 }
 
 export type ListingActionsRepo = ReturnType<typeof createDynamoListingActionsRepo>;

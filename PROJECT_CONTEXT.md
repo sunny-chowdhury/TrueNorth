@@ -16,6 +16,7 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 | Environment | What is available |
 | --- | --- |
 | [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, and Realtor replies. The live API reports commit `9611a56`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47689880404) |
+| Current workspace | Live Realtor Pipeline board and Buyer detail, including focused messages, sent homes, scoped tour replies, and readiness actions. Pending a dev deployment. |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
@@ -55,6 +56,15 @@ These features are live on dev.
 2. **Request a tour** opens once the active Household journey reaches Search & Tour or later and has a recorded agreement. A paused journey blocks new requests. Buyers can optionally include availability. The current limit is one request per listing per Household.
 3. The paired Realtor opens **Tour requests** on Realtor Today and chooses **Confirm a time** or **Decline**, with a written reply. The Buyer sees the resulting status and reply on the listing card. Replies and availability are in-app text. Calendar booking and external notifications are future work.
 
+## Realtor Pipeline and Buyer workspace
+
+Implemented in the workspace. The live dev revision above still uses the earlier Realtor Today pipeline summary.
+
+- In signed-in **Realtor Today**, **Pipeline** and **Open board view** lead to `/realtor/pipeline`. Cards come from the Realtor’s active primary pairings and are grouped by persisted stage, with separate buckets for paused journeys and legacy Households without a stage. Buyers enter the board when they accept their invitation. Cards show who is waiting on setup or which readiness step comes next.
+- Open a card to reach `/realtor/households/:householdId`. **Overview** shows shared preferences and the Get Ready checklist. **Documents** shows the agreement and pre-approval confirmations. **Homes** lists Zillow properties sent by that Realtor, reactions from Household members, and scoped tour requests and replies. **Messages** opens the Household’s existing conversation.
+- Checklist confirmations still use the same transaction and journey rules. Buyer detail updates its stage after the confirmation, and returning to Pipeline shows the card under Search & Tour. The old readiness bookmark redirects to Documents in Buyer detail.
+- The signed-in Pipeline requires the Realtor role and an active primary pairing. Other Realtors cannot read the Buyer workspace or its tour requests or conversation. Pending setup shows the stage and status while preferences, listing details, and messages remain unavailable.
+
 ## Implementation map
 
 | Area | Code and behavior |
@@ -76,6 +86,7 @@ All paths below are relative to `/api/v1`.
 | Buyer setup | `GET /buyer/household`, `PATCH /buyer/household/onboarding`, `GET /journey/template` |
 | Messaging | `GET /threads`, `GET/POST /threads/:id/messages`, `POST /threads/:id/read` |
 | Zillow | `GET /extension/buyers`, `POST /extension/listings`, `GET /buyer/feed` |
+| Realtor Pipeline | `GET /realtor/pipeline`, `GET /realtor/households/:householdId`, `GET /realtor/households/:householdId/tours`, `GET /threads/:id` |
 | Readiness | `GET /buyer/households/:householdId/readiness`, `GET/PATCH /realtor/households/:householdId/readiness` |
 | Reactions and tours | `GET /households/:householdId/listing-actions`, `PUT /households/:householdId/feed/:listingId/reaction`, `POST /households/:householdId/feed/:listingId/tour`, `GET /realtor/tours`, `PATCH /realtor/tours/:householdId/:listingId` |
 
@@ -88,7 +99,7 @@ All paths below are relative to `/api/v1`.
 
 ## Next work
 
-1. Build live Realtor Today items from onboarding completions, unread messages, and tour requests, with links to the relevant Household or conversation. Continue replacing sample Pipeline and week data.
+1. Build live Realtor Today items from onboarding completions, unread messages, and tour requests, with links to the relevant Household or conversation. Continue replacing the sample week and remaining attention items.
 2. Add post-onboarding preference editing, Realtor-facing reaction summaries, and a richer listing model.
 3. Extend the Buyer journey after Search & Tour with persisted tasks and history, due dates, and Deal milestones.
 4. Add document storage and signing as a separate integration. Messaging attachments, event-driven notifications, and calendar integration remain follow-ups.

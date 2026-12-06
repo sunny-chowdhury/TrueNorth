@@ -30,6 +30,8 @@ export function createListingActionsRouter(repo: ListingActionsRepo) {
   router.post('/households/:householdId/feed/:listingId/tour', webClientOnly, requireRole('BUYER'), validate(z.object({ params: listingParams, body: tourRequestBody })),
     action(async (userId, req) => ({ tour: await repo.requestTour(userId, req.params.householdId!, req.params.listingId!, req.body) })));
   router.get('/realtor/tours', webClientOnly, requireRole('REALTOR'), action(async (userId) => ({ tours: await repo.listRealtorTours(userId) })));
+  router.get('/realtor/households/:householdId/tours', webClientOnly, requireRole('REALTOR'), validate(z.object({ params: householdParams })),
+    action(async (userId, req) => ({ tours: await repo.listHouseholdTours(userId, req.params.householdId!) })));
   router.patch('/realtor/tours/:householdId/:listingId', webClientOnly, requireRole('REALTOR'), validate(z.object({ params: listingParams, body: tourResponseBody })),
     action(async (userId, req) => ({ tour: await repo.respondToTour(userId, req.params.householdId!, req.params.listingId!, req.body) })));
   return router;
