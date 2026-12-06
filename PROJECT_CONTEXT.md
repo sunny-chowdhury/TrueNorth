@@ -15,8 +15,7 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 | Environment | What is available |
 | --- | --- |
-| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, and Realtor replies. The live API reports commit `9611a56`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47689880404) |
-| Current workspace | Live Realtor Pipeline board and Buyer detail, including focused messages, sent homes, scoped tour replies, and readiness actions. Pending a dev deployment. |
+| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, and Buyer workspaces. The live API reports commit `d8c7d20`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47693491282) |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
@@ -46,7 +45,7 @@ These features are live on dev.
 
 ### Get Ready checklist
 
-1. A Realtor opens **Invite a buyer → View preferences → Open Get Ready checklist** for an accepted, onboarded Buyer. The checklist route is `/realtor/households/:householdId/readiness`.
+1. A Realtor opens **Pipeline**, selects an onboarded Buyer, and uses the **Get Ready checklist** in Overview or Documents.
 2. Use **Record signed agreement** to confirm that the Buyer Agency Agreement was signed externally. Then use **Record pre-approval** when pre-approval or proof of funds has been received, or **Waive for tours** to let the Buyer tour before providing it. A waiver does not count as receiving pre-approval. Record it as received later when it arrives.
 3. The active primary Realtor’s confirmations store who recorded each step and when. Completing both requirements atomically advances the Household from **Get Ready** to **Search & Tour** and writes a stage-history event with the reason and the confirmations at the time. Buyer Home shows the checklist, current stage, and reason for the move. Confirmation records do not include document files. A Dropbox account is unnecessary for this milestone.
 
@@ -58,7 +57,7 @@ These features are live on dev.
 
 ## Realtor Pipeline and Buyer workspace
 
-Implemented in the workspace. The live dev revision above still uses the earlier Realtor Today pipeline summary.
+Live on dev. The public walkthrough retains the sample pipeline summary.
 
 - In signed-in **Realtor Today**, **Pipeline** and **Open board view** lead to `/realtor/pipeline`. Cards come from the Realtor’s active primary pairings and are grouped by persisted stage, with separate buckets for paused journeys and legacy Households without a stage. Buyers enter the board when they accept their invitation. Cards show who is waiting on setup or which readiness step comes next.
 - Open a card to reach `/realtor/households/:householdId`. **Overview** shows shared preferences and the Get Ready checklist. **Documents** shows the agreement and pre-approval confirmations. **Homes** lists Zillow properties sent by that Realtor, reactions from Household members, and scoped tour requests and replies. **Messages** opens the Household’s existing conversation.
@@ -96,6 +95,8 @@ All paths below are relative to `/api/v1`.
 - For the Get Ready and tour release, `npm run build`, `npm run typecheck`, and all 72 tests passed. Chrome exercised the checklist, persistent reactions, the locked and unlocked tour button, and Realtor confirmation through the local API with an in-memory DynamoDB fixture. [Workflow tests](apps/api/test/listingWorkflow.test.ts)
 - Dev deployment smoke checks confirmed the new API commit at CloudFront. The deployed web bundle passed the checklist-to-confirmed-tour walkthrough against a local API fixture.
 - To test on dev, use a fresh Household or one still at Get Ready. Send a Zillow home before recording checklist completion. Verify that the Buyer can react but cannot request a tour, then record the signed agreement and pre-approval or waiver. Request a tour as the Buyer and reply from Realtor Today. Both sides can use the same Google email.
+
+- The Pipeline release passed all 73 tests and the deployed web bundle passed a Chrome walkthrough against a local API fixture, including message sending and moving a card to Search & Tour. CloudFront reported the new API commit after rollout.
 
 ## Next work
 
