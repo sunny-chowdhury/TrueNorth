@@ -20,7 +20,8 @@ interface TourJourney {
 }
 
 interface TourInput { requestedTime?: string }
-interface TourResponseInput { status: TourResponseStatus; response: string }
+interface TourResponseInput { status: TourResponseStatus; response: string; scheduledAt?: string }
+type TourFollowUpField = 'buyerFeedback' | 'realtorNextStep';
 
 const unavailableGate = { allowed: false, reason: 'TOURS_UNAVAILABLE', message: 'Tour requests are unavailable right now. Message your Realtor for help.' } as const;
 const stages = DEFAULT_TEMPLATE.stages.map(({ key }) => key);
@@ -32,9 +33,11 @@ const isWriteConflict = (error: unknown) => error instanceof Error && (
   error.name === 'TransactionConflictException' || error.name === 'TransactionCanceledException'
 );
 
-function tourDto(record: TourRecord): TourRequest {
-  const { householdId, listingId, buyerName, listing, status, requestedAt, requestedTime, response, respondedAt } = record;
-  return { householdId, listingId, buyerName, listing, status, requestedAt, requestedTime, response, respondedAt };
+function tourDto(record: TourRecord, viewer: 'BUYER' | 'REALTOR'): TourRequest {
+  const { householdId, listingId, buyerName, listing, status, requestedAt, requestedTime, response, respondedAt,
+    scheduledAt, buyerFeedback, realtorNextStep } = record;
+  return { householdId, listingId, buyerName, listing, status, requestedAt, requestedTime, response, respondedAt,
+    scheduledAt, buyerFeedback, ...(viewer === 'REALTOR' && { realtorNextStep }) };
 }
 
 export function createDynamoListingActionsRepo({ tableName, client, now = () => new Date() }: {
@@ -120,7 +123,7 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
         .map(({ listingId, reaction }) => [listingId, reaction])),
       tours: Object.fromEntries(tours.filter((tour) => tour.householdId === householdId
         && keys.tourRequest(householdId, tour.listingId).SK === tour.SK)
-        .map((tour) => [tour.listingId, tourDto(tour)])),
+        .map((tour) => [tour.listingId, tourDto(tour, 'BUYER')])),
     };
   }
 
@@ -146,7 +149,7 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
     const { profile, listing, pairing, gate } = await buyerTourAccess(userId, householdId, listingId);
     const key = keys.tourRequest(householdId, listingId);
     const existing = await access.get<TourRecord>(key);
-    if (existing) return tourDto(existing);
+    if (existing) return tourDto(existing, 'BUYER');
     assertTourGate(gate);
     const record: TourRecord = {
       householdId, listingId, buyerName: profile.displayName || 'Buyer household', listing, status: 'requested',
@@ -163,12 +166,12 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
           ConditionExpression: 'attribute_not_exists(PK)',
         } },
       ] }));
-      return tourDto(record);
+      return tourDto(record, 'BUYER');
     } catch (error) {
       if (!isWriteConflict(error)) throw error;
       const current = await buyerTourAccess(userId, householdId, listingId);
       const saved = await access.get<TourRecord>(key);
-      if (saved) return tourDto(saved);
+      if (saved) return tourDto(saved, 'BUYER');
       assertTourGate(current.gate);
       throw new ConflictError('The listing or Realtor pairing changed. Try requesting the tour again.');
     }
@@ -180,7 +183,7 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
     const tours = await access.queryByPrefix<TourRecord & Key>(PK, prefixes.tours);
     return tours.filter((tour) => tour.householdId === householdId
       && keys.tourRequest(householdId, tour.listingId).SK === tour.SK
-      && tourBelongsTo(tour, pairing)).map(tourDto)
+      && tourBelongsTo(tour, pairing)).map((tour) => tourDto(tour, 'REALTOR'))
       .sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
   }
 
@@ -201,47 +204,109 @@ export function createDynamoListingActionsRepo({ tableName, client, now = () => 
       const stored = await access.get<TourRecord>(keys.tourRequest(householdId, listingId));
       return stored && tourBelongsTo(stored, pairing) ? stored : undefined;
     }));
-    return records.filter((record): record is TourRecord => Boolean(record)).map(tourDto)
+    return records.filter((record): record is TourRecord => Boolean(record)).map((tour) => tourDto(tour, 'REALTOR'))
       .sort((left, right) => Number(right.status === 'requested') - Number(left.status === 'requested')
         || right.requestedAt.localeCompare(left.requestedAt));
+  }
+
+  async function assignedTour(householdId: string, listingId: string, pairing: PrimaryPairing) {
+    const tour = await access.get<TourRecord>(keys.tourRequest(householdId, listingId));
+    if (!tour || !tourBelongsTo(tour, pairing)) throw new NotFoundError('Tour request');
+    return tour;
   }
 
   async function respondToTour(userId: string, householdId: string, listingId: string, input: TourResponseInput) {
     const { pairing } = await access.requireRealtor(userId, householdId);
     const key = keys.tourRequest(householdId, listingId);
-    const existing = await access.get<TourRecord>(key);
-    if (!existing || !tourBelongsTo(existing, pairing)) throw new NotFoundError('Tour request');
+    const existing = await assignedTour(householdId, listingId, pairing);
+    const scheduledAt = input.scheduledAt;
+    const backfill = existing.status === 'scheduled' && input.status === 'scheduled' && existing.response === input.response
+      && !existing.scheduledAt && scheduledAt;
     function previousResponse(tour: TourRecord) {
-      if (tour.status === input.status && tour.response === input.response) return tourDto(tour);
+      if (tour.status === input.status && tour.response === input.response
+        && (scheduledAt === undefined || scheduledAt === tour.scheduledAt)) return tourDto(tour, 'REALTOR');
       throw new ConflictError('This tour request already has a response.');
     }
-    if (existing.status !== 'requested') return previousResponse(existing);
+    if (existing.status !== 'requested' && !backfill) return previousResponse(existing);
     const respondedAt = now().toISOString();
+    if (scheduledAt && !backfill && scheduledAt <= respondedAt) {
+      throw new AppError('Choose a time in the future to confirm this tour.', 400, 'TOUR_TIME_IN_PAST');
+    }
+    const scope = 'realtorId = :realtor AND pairingId = :pairing';
+    const pairingValues = { ':realtor': pairing.realtorId, ':pairing': pairing.pairingId };
+    const responseUpdate = backfill ? {
+      ConditionExpression: '#status = :status AND #response = :response AND attribute_not_exists(#scheduledAt) AND ' + scope,
+      UpdateExpression: 'SET #scheduledAt = :scheduledAt',
+      ExpressionAttributeNames: { '#status': 'status', '#response': 'response', '#scheduledAt': 'scheduledAt' },
+      ExpressionAttributeValues: { ...pairingValues, ':status': input.status, ':response': input.response, ':scheduledAt': scheduledAt },
+    } : {
+      ConditionExpression: '#status = :requested AND ' + scope,
+      UpdateExpression: 'SET #status = :status, #response = :response, respondedAt = :respondedAt, respondedBy = :respondedBy'
+        + (scheduledAt ? ', #scheduledAt = :scheduledAt' : ''),
+      ExpressionAttributeNames: { '#status': 'status', '#response': 'response', ...(scheduledAt && { '#scheduledAt': 'scheduledAt' }) },
+      ExpressionAttributeValues: { ...pairingValues, ':requested': 'requested', ':status': input.status, ':response': input.response,
+        ':respondedAt': respondedAt, ':respondedBy': userId, ...(scheduledAt && { ':scheduledAt': scheduledAt }) },
+    };
     try {
       await db.send(new TransactWriteCommand({ TransactItems: [
         access.activeHouseholdCheck(householdId),
         ...access.primaryPairingChecks(householdId, pairing),
-        { Update: {
-          TableName: tableName, Key: key,
-          ConditionExpression: '#status = :requested AND realtorId = :realtor AND pairingId = :pairing',
-          UpdateExpression: 'SET #status = :status, #response = :response, respondedAt = :respondedAt, respondedBy = :respondedBy',
-          ExpressionAttributeNames: { '#status': 'status', '#response': 'response' },
-          ExpressionAttributeValues: { ':requested': 'requested', ':realtor': pairing.realtorId, ':pairing': pairing.pairingId,
-            ':status': input.status, ':response': input.response, ':respondedAt': respondedAt, ':respondedBy': userId },
-        } },
+        { Update: { TableName: tableName, Key: key, ...responseUpdate } },
       ] }));
-      return tourDto({ ...existing, ...input, respondedAt });
+      return tourDto(backfill ? { ...existing, scheduledAt } : { ...existing, ...input, respondedAt }, 'REALTOR');
     } catch (error) {
       if (!isWriteConflict(error)) throw error;
       const current = await access.requireRealtor(userId, householdId);
-      const saved = await access.get<TourRecord>(key);
-      if (!saved || !tourBelongsTo(saved, current.pairing)) throw new NotFoundError('Tour request');
+      const saved = await assignedTour(householdId, listingId, current.pairing);
       if (saved.status !== 'requested') return previousResponse(saved);
       throw new ConflictError('The tour changed. Try responding again.');
     }
   }
 
-  return { getBuyerActions, setReaction, requestTour, listRealtorTours, listHouseholdTours, respondToTour };
+  async function saveTourFollowUp(userId: string, householdId: string, listingId: string, field: TourFollowUpField, text: string) {
+    const viewer = field === 'buyerFeedback' ? 'BUYER' : 'REALTOR';
+    const buyer = viewer === 'BUYER';
+    const readAuthorized = async () => {
+      if (buyer) await access.requireBuyer(userId, householdId);
+      const pairing = buyer ? await access.primaryPairing(householdId) : (await access.requireRealtor(userId, householdId)).pairing;
+      if (!pairing) throw new NotFoundError('Tour request');
+      const tour = await assignedTour(householdId, listingId, pairing);
+      if (buyer && tour.buyerUserId !== userId) throw new NotFoundError('Tour request');
+      return { pairing, tour };
+    };
+    const { pairing, tour } = await readAuthorized();
+    const updatedAt = now().toISOString();
+    if (tour.status !== 'scheduled' || !tour.scheduledAt || tour.scheduledAt > updatedAt) {
+      throw new AppError('Follow-up opens after the confirmed tour time.', 409, 'TOUR_FOLLOW_UP_UNAVAILABLE');
+    }
+    if (tour[field]?.text === text) return tourDto(tour, viewer);
+    const entry = { text, updatedAt };
+    try {
+      await db.send(new TransactWriteCommand({ TransactItems: [
+        access.activeHouseholdCheck(householdId),
+        ...(buyer ? [access.memberCheck(userId, householdId)] : []),
+        ...access.primaryPairingChecks(householdId, pairing),
+        { Update: {
+          TableName: tableName, Key: keys.tourRequest(householdId, listingId),
+          ConditionExpression: '#status = :scheduled AND #scheduledAt = :time AND realtorId = :realtor AND pairingId = :pairing'
+            + (buyer ? ' AND buyerUserId = :buyer' : '') + ' AND (attribute_not_exists(#field) OR #field.#text <> :text)',
+          UpdateExpression: 'SET #field = :entry',
+          ExpressionAttributeNames: { '#status': 'status', '#scheduledAt': 'scheduledAt', '#field': field, '#text': 'text' },
+          ExpressionAttributeValues: { ':scheduled': 'scheduled', ':time': tour.scheduledAt, ':realtor': pairing.realtorId,
+            ':pairing': pairing.pairingId, ':entry': entry, ':text': text, ...(buyer && { ':buyer': userId }) },
+        } },
+      ] }));
+      const current = await readAuthorized();
+      return tourDto(current.tour, viewer);
+    } catch (error) {
+      if (!isWriteConflict(error)) throw error;
+      const current = await readAuthorized();
+      if (current.tour[field]?.text === text) return tourDto(current.tour, viewer);
+      throw new ConflictError('The tour changed. Try saving again.');
+    }
+  }
+
+  return { getBuyerActions, setReaction, requestTour, listRealtorTours, listHouseholdTours, respondToTour, saveTourFollowUp };
 }
 
 export type ListingActionsRepo = ReturnType<typeof createDynamoListingActionsRepo>;

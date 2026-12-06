@@ -10,10 +10,10 @@ export interface PipelineBuyer {
   paused: boolean;
   onboardingRequired: boolean;
   nextAction: string;
+  threadId: string | null;
 }
 
 export interface RealtorBuyerWorkspace extends PipelineBuyer {
   preferences: BuyerOnboardingInput['preferences'] | null;
-  threadId: string | null;
   listings: Array<{ listing: ZillowFeedEntry; reactions: Partial<Record<ListingReaction, number>> }>;
 }

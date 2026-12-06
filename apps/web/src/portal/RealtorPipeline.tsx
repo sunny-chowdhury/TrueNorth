@@ -140,7 +140,7 @@ function RealtorBuyerDetail({ accessToken, householdId }: { accessToken: string;
         {tab === 'Overview' && <BuyerPreferences preferences={buyer.preferences} />}
         {tab === 'Homes' && <>
           <SentHomes listings={buyer.listings} />
-          <RealtorTourRequests accessToken={accessToken} householdId={householdId} />
+          <RealtorTourRequests accessToken={accessToken} householdId={householdId} focusedListingId={params.get('tour') ?? undefined} />
         </>}
         {tab === 'Messages' && (buyer.threadId
           ? <Messaging key={buyer.threadId} accessToken={accessToken} role="REALTOR" onlyThreadId={buyer.threadId} />

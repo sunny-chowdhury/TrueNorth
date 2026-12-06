@@ -146,7 +146,7 @@ export function RealtorReadiness({ accessToken, householdId, onRecorded }: {
     }
   }
 
-  return <section aria-label="Get Ready checklist">
+  return <section id="readiness" aria-label="Get Ready checklist">
       {!readiness && !error && <p role="status">Loading checklist…</p>}
       {!action && error && <div className="readiness-actions">
         <p role="alert">{error}</p>

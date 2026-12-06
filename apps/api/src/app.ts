@@ -10,6 +10,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { UserRepo } from './repo/users';
 import type { RealtorPipelineRepo } from './repo/realtorPipeline';
+import { createRealtorTodayRouter } from './routes/realtorToday';
 import { createRealtorPipelineRouter } from './routes/realtorPipeline';
 import type { ListingActionsRepo } from './repo/listingActions';
 import { createListingActionsRouter } from './routes/listingActions';
@@ -70,6 +71,9 @@ export function createApp(deps: AppDeps) {
   v1.use(authenticate({ verify: deps.verify, users: deps.users }));
   if (deps.householdOnboarding) v1.use(householdOnboardingRoutes(deps.householdOnboarding));
   if (deps.messaging) v1.use('/threads', messagingRouter(deps.messaging));
+  if (deps.realtorPipeline && deps.listingActions) {
+    v1.use(createRealtorTodayRouter({ pipeline: deps.realtorPipeline, listingActions: deps.listingActions, messaging: deps.messaging }));
+  }
   if (deps.realtorPipeline) v1.use(createRealtorPipelineRouter(deps.realtorPipeline));
   if (deps.listingActions) v1.use(createListingActionsRouter(deps.listingActions));
   if (deps.readiness) v1.use(createHouseholdReadinessRouter(deps.readiness));

@@ -8,6 +8,13 @@ export type TourGate = GateResult | { allowed: false; reason: 'TOURS_UNAVAILABLE
 export const tourResponseStatuses = ['scheduled', 'declined'] as const;
 export type TourResponseStatus = typeof tourResponseStatuses[number];
 
+export interface TourFollowUp {
+  text: string;
+  updatedAt: string;
+}
+
+export const TOUR_FOLLOW_UP_TEXT_LIMIT = 500;
+
 export interface TourRequest {
   householdId: string;
   listingId: string;
@@ -18,6 +25,9 @@ export interface TourRequest {
   requestedTime?: string;
   response?: string;
   respondedAt?: string;
+  scheduledAt?: string;
+  buyerFeedback?: TourFollowUp;
+  realtorNextStep?: TourFollowUp;
 }
 
 export interface BuyerListingActionState {

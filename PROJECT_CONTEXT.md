@@ -16,13 +16,14 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 | Environment | What is available |
 | --- | --- |
 | [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, and Buyer workspaces. The live API reports commit `d8c7d20`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47693491282) |
+| Current workspace | Signed-in Realtor Today uses a live queue. Tours have confirmed times and post-tour follow-up. This revision is pending a dev deployment. |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
 
 - The React marketing site serves `/`. Its homepage hero uses the fireplace living room, the Buyer section uses the people-at-home photo, and the sign-in panel uses the sunlit nook. Optimized production WebP files are in [the web photo assets](apps/web/src/assets/photos/README.md). The supplied originals are in the local `apps/web/public/hero-images` folder.
 - Google sign-in starts at `/login`, `/login/buyer`, or `/login/realtor` and returns through `/auth/callback`. Explicit Buyer or Realtor sign-in lands in that portal. An existing verified Google account can add the other role by signing in through that portal. Its existing access and Household data are preserved. General sign-in sends dual-role users to `/account` to choose a portal. Use **Account** to switch between roles or sign out.
-- The signed-in landing pages are `/buyer/home` and `/realtor/today`. The [dev walkthrough](https://d3291i4f4cvj53.cloudfront.net/preview) shows the original mockup-based experiences with fictional data, including sample documents, tours, attention items, and pipeline. The signed-in Realtor Today still includes a sample week and attention queue. The signed-in page also shows real **Tour requests**.
+- The signed-in landing pages are `/buyer/home` and `/realtor/today`. The [dev walkthrough](https://d3291i4f4cvj53.cloudfront.net/preview) shows the original mockup-based experiences with fictional data, including sample documents, tours, attention items, and pipeline. The signed-in Realtor Today shows the Realtor’s live queue once the Today update is deployed.
 - Dev reuses Sustain’s Google OAuth client with its own Cognito pool and app clients. The web uses a server-side code exchange, PKCE, a verified ID token, an in-memory access token, and a rotating HttpOnly refresh cookie. Persisted user roles and the active portal role govern API access.
 
 ## Buyer invitations and Household setup
@@ -64,6 +65,12 @@ Live on dev. The public walkthrough retains the sample pipeline summary.
 - Checklist confirmations still use the same transaction and journey rules. Buyer detail updates its stage after the confirmation, and returning to Pipeline shows the card under Search & Tour. The old readiness bookmark redirects to Documents in Buyer detail.
 - The signed-in Pipeline requires the Realtor role and an active primary pairing. Other Realtors cannot read the Buyer workspace or its tour requests or conversation. Pending setup shows the stage and status while preferences, listing details, and messages remain unavailable.
 
+## Realtor Today and tour follow-up
+
+- Signed-in Realtor Today derives the queue from current Household state. It shows incoming tour requests, unread messages, and Get Ready checklists. Each item opens the relevant listing, conversation, or checklist in Buyer detail. Replying to a tour, reading a conversation, or advancing the checklist clears its item. The public walkthrough keeps the sample experience.
+- A Realtor confirmation includes the date and time plus a reply. Both portals display the confirmed time in the viewer’s local time zone. Old text-only confirmations can have a time added from the Buyer workspace.
+- After the scheduled time, the Buyer can share feedback about the home. The Realtor can see it and record a private next step. The API applies Household and role checks to these actions and leaves the private note out of Buyer responses.
+
 ## Implementation map
 
 | Area | Code and behavior |
@@ -85,9 +92,10 @@ All paths below are relative to `/api/v1`.
 | Buyer setup | `GET /buyer/household`, `PATCH /buyer/household/onboarding`, `GET /journey/template` |
 | Messaging | `GET /threads`, `GET/POST /threads/:id/messages`, `POST /threads/:id/read` |
 | Zillow | `GET /extension/buyers`, `POST /extension/listings`, `GET /buyer/feed` |
+| Realtor Today | `GET /realtor/today` |
 | Realtor Pipeline | `GET /realtor/pipeline`, `GET /realtor/households/:householdId`, `GET /realtor/households/:householdId/tours`, `GET /threads/:id` |
 | Readiness | `GET /buyer/households/:householdId/readiness`, `GET/PATCH /realtor/households/:householdId/readiness` |
-| Reactions and tours | `GET /households/:householdId/listing-actions`, `PUT /households/:householdId/feed/:listingId/reaction`, `POST /households/:householdId/feed/:listingId/tour`, `GET /realtor/tours`, `PATCH /realtor/tours/:householdId/:listingId` |
+| Reactions and tours | `GET /households/:householdId/listing-actions`, `PUT /households/:householdId/feed/:listingId/reaction`, `POST /households/:householdId/feed/:listingId/tour`, `GET /realtor/tours`, `PATCH /realtor/tours/:householdId/:listingId`, `PUT /households/:householdId/feed/:listingId/tour/feedback`, `PUT /realtor/tours/:householdId/:listingId/next-step` |
 
 ## Verification
 
@@ -98,9 +106,11 @@ All paths below are relative to `/api/v1`.
 
 - The Pipeline release passed all 73 tests and the deployed web bundle passed a Chrome walkthrough against a local API fixture, including message sending and moving a card to Search & Tour. CloudFront reported the new API commit after rollout.
 
+- The Today and tour follow-up release passed the build, typecheck, and 75 tests. Chrome verified exact queue destinations, clearing all three item types, and the same confirmed tour time in both portals using test data.
+
 ## Next work
 
-1. Build live Realtor Today items from onboarding completions, unread messages, and tour requests, with links to the relevant Household or conversation. Continue replacing the sample week and remaining attention items.
+1. Build the first Deal milestone with offer status, key dates, and deadline items in Realtor Today.
 2. Add post-onboarding preference editing, Realtor-facing reaction summaries, and a richer listing model.
 3. Extend the Buyer journey after Search & Tour with persisted tasks and history, due dates, and Deal milestones.
 4. Add document storage and signing as a separate integration. Messaging attachments, event-driven notifications, and calendar integration remain follow-ups.

@@ -221,7 +221,7 @@ export function App() {
       <Route path="/buyer/home" element={<PortalAccess intent="buyer">{(session) => <BuyerWorkspace key={`home:${session.user.userId}`} session={session}>{(household) => <LiveBuyerHome accessToken={session.accessToken} household={household} />}</BuyerWorkspace>}</PortalAccess>} />
       <Route path="/buyer/messages" element={<PortalAccess intent="buyer">{(session) => <BuyerWorkspace key={`messages:${session.user.userId}`} session={session}>{() => <PortalMessages accessToken={session.accessToken} role="BUYER" />}</BuyerWorkspace>}</PortalAccess>} />
       <Route path="/realtor" element={<Navigate to={portals.realtor.path} replace />} />
-      <Route path="/realtor/today" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorToday accessToken={accessToken} />}</PortalAccess>} />
+      <Route path="/realtor/today" element={<PortalAccess intent="realtor">{({ accessToken, user }) => <RealtorToday accessToken={accessToken} name={user.name} />}</PortalAccess>} />
       <Route path="/realtor/pipeline" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorPipeline accessToken={accessToken} />}</PortalAccess>} />
       <Route path="/realtor/households/:householdId" element={<PortalAccess intent="realtor">{({ accessToken }) => <BuyerWorkspaceRoute accessToken={accessToken} />}</PortalAccess>} />
       <Route path="/realtor/households/:householdId/readiness" element={<PortalAccess intent="realtor">{() => <BuyerReadinessRedirect />}</PortalAccess>} />

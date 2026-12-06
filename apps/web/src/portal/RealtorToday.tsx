@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RealtorPipelineSummary } from './RealtorPipeline';
-import { RealtorTourRequests } from './ListingActions';
+import { RealtorTodayLive } from './RealtorTodayLive';
 import { PortalBrand, PortalDialog } from './PortalChrome';
 
 const week = [
@@ -45,8 +44,12 @@ const realtorNav = ['Today', 'Pipeline', 'Listings', 'Documents', 'Messages'] as
 type RealtorPanel = Exclude<typeof realtorNav[number], 'Today'>;
 type RealtorDialog = { panel: RealtorPanel } | { item: QueueItem };
 
-export function RealtorToday({ preview = false, accessToken }: { preview?: boolean; accessToken?: string }) {
-  const homePath = preview ? '/preview/realtor' : '/realtor/today';
+export function RealtorToday({ preview = false, accessToken, name }: { preview?: boolean; accessToken?: string; name?: string }) {
+  return preview || !accessToken ? <RealtorTodayPreview /> : <RealtorTodayLive accessToken={accessToken} name={name} />;
+}
+
+function RealtorTodayPreview() {
+  const homePath = '/preview/realtor';
   const [dialog, setDialog] = useState<RealtorDialog>();
   const [expanded, setExpanded] = useState<Set<GroupId>>(() => new Set());
   const [snoozed, setSnoozed] = useState<string[]>([]);
@@ -70,23 +73,15 @@ export function RealtorToday({ preview = false, accessToken }: { preview?: boole
       <nav aria-label="Realtor navigation" className="realtor-nav">
         {realtorNav.map((item) => {
           if (item === 'Today') return <Link key={item} to={homePath} aria-current="page">{item}<span className="portal-count">{items.length}</span></Link>;
-          if (item === 'Pipeline' && !preview) return <Link key={item} to="/realtor/pipeline">{item}</Link>;
-          if (item === 'Messages' && !preview) return <Link key={item} to="/realtor/messages">{item}</Link>;
           return <button key={item} type="button" onClick={() => setDialog({ panel: item })}>{item}</button>;
         })}
       </nav>
-      {!preview && <Link className="realtor-account" to="/account">Account</Link>}
     </aside>
     <main id="realtor-main" className="realtor-main portal-content">
       <div className="portal-intro realtor-intro">
         <div><p>Tuesday, December 1 · {activeClients} active clients <span className="portal-sample">Sample data</span></p><h1>Good morning, Dana. {items.length} {items.length === 1 ? 'thing needs' : 'things need'} you today.</h1></div>
-        <div className="portal-row">
-          {preview ? <button type="button" className="portal-text-button" onClick={showPipeline}>Open Pipeline</button>
-            : <Link className="portal-text-button" to="/realtor/pipeline">Open Pipeline</Link>}
-          {!preview && <Link to="/realtor/invites" className="portal-button portal-button--primary">Invite a buyer</Link>}
-        </div>
+        <button type="button" className="portal-text-button" onClick={showPipeline}>Open Pipeline</button>
       </div>
-      {!preview && accessToken && <RealtorTourRequests accessToken={accessToken} />}
       <section className="portal-panel realtor-week" aria-labelledby="realtor-week-title">
         <h2 id="realtor-week-title" className="portal-label">Week ahead · Key dates</h2>
         <ul>{week.map((data) => <li key={data.day} className={'tone' in data ? `week-${data.tone}` : undefined}><strong>{data.day}</strong><span>{data.item}</span></li>)}</ul>
@@ -118,11 +113,11 @@ export function RealtorToday({ preview = false, accessToken }: { preview?: boole
           <div className="realtor-also"><span>Also today:</span>{groups.filter(({ initiallyVisible }) => !initiallyVisible).map((group) => <button type="button" key={group.id} aria-expanded={expanded.has(group.id)} aria-controls={expanded.has(group.id) && items.some(({ group: id }) => id === group.id) ? `today-${group.id}` : undefined} className="portal-text-button" onClick={() => toggleGroup(group.id)}>{group.title} · {items.filter(({ group: id }) => id === group.id).length}</button>)}</div>
         </div>
         <aside className="realtor-sidebar" aria-label="Pipeline and prioritization">
-          {!preview && accessToken ? <RealtorPipelineSummary accessToken={accessToken} /> : <section className="portal-panel realtor-side-card">
+          <section className="portal-panel realtor-side-card">
             <h2 className="portal-label">Pipeline · {activeClients} clients</h2>
             <ul className="realtor-pipeline">{pipeline.map(({ stage, count }) => <li key={stage}><span>{stage}</span><span className="realtor-pipeline-bar" style={{ width: `${count / maxStage * 100}%` }} aria-hidden="true" /><span>{count}</span></li>)}</ul>
             <button className="portal-text-button" type="button" onClick={showPipeline}>Open board view</button>
-          </section>}
+          </section>
           <section className="portal-panel realtor-side-card"><h2 className="portal-label">Why these items?</h2><p>Deadlines show key dates within 72 hours. Messages show after 4 hours unanswered. Repeat views or two loves in a day can surface as hot signals.</p></section>
         </aside>
       </div>

@@ -35,13 +35,17 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   }));
   const agent = (test: request.Test, sub = realtor.cognitoSub) => test.auth(sub, { type: 'bearer' }).set('X-Active-Role', 'REALTOR');
   const workspace = `/api/v1/realtor/households/${householdId}`;
+  const today = '/api/v1/realtor/today';
   await agent(api.get('/api/v1/realtor/pipeline')).expect(200).expect(({ body }) => {
     expect(body.buyers).toMatchObject([{ householdId, stage: 'get_started', nextAction: 'Buyer to finish setup' }]);
   });
   await agent(api.get(workspace)).expect(200).expect(({ body }) => {
     expect(body.buyer).toMatchObject({ onboardingRequired: true, preferences: null, threadId: null, listings: [] });
   });
+  await agent(api.get(today)).expect(200, { items: [] });
   await agent(api.get(workspace), outsider.cognitoSub).expect(404);
+  await agent(api.get(today), outsider.cognitoSub).expect(200, { items: [] });
+  await api.get(today).auth(buyer.cognitoSub, { type: 'bearer' }).expect(403);
   await agent(api.get('/api/v1/realtor/pipeline'), outsider.cognitoSub).expect(200, { buyers: [] });
   await api.get(workspace).auth(buyer.cognitoSub, { type: 'bearer' }).expect(403);
 
@@ -64,15 +68,36 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   const thread = `/api/v1/threads/${body.buyer.threadId}`;
   await agent(api.get(thread)).expect(200).expect(({ body }) => expect(body.thread.title).toBe('Avery'));
   await agent(api.get(thread), outsider.cognitoSub).expect(404);
+  const message = await api.post(thread + '/messages').auth(buyer.cognitoSub, { type: 'bearer' })
+    .send({ text: 'Can we tour this home?', clientMsgId: 'buyer-message' }).expect(201);
+  await agent(api.get(today)).expect(200).expect(({ body }) => {
+    expect(body.items).toEqual([
+      { kind: 'message', householdId, buyerName: 'Avery', unreadCount: 1 },
+      { kind: 'readiness', householdId, buyerName: 'Avery', nextAction: 'Record signed agreement' },
+    ]);
+  });
+  await agent(api.post(thread + '/read')).send({ lastReadMsgId: message.body.id }).expect(204);
+  await agent(api.get(today)).expect(200).expect(({ body }) => {
+    expect(body.items).toMatchObject([{ kind: 'readiness', householdId }]);
+  });
   await agent(api.get(workspace + '/tours'), outsider.cognitoSub).expect(404);
 
   await agent(api.patch(workspace + '/readiness')).send({ action: 'record_agreement' }).expect(200);
+  await agent(api.get(today)).expect(200).expect(({ body }) => {
+    expect(body.items).toMatchObject([{ kind: 'readiness', nextAction: 'Record or waive pre-approval' }]);
+  });
   await agent(api.patch(workspace + '/readiness')).send({ action: 'waive_preapproval' }).expect(200);
   await listingActions.requestTour(buyer.userId, householdId, item.listingId, { requestedTime: 'Saturday' });
+  await agent(api.get(today)).expect(200, { items: [{ kind: 'tour', householdId, buyerName: 'Avery',
+    listingId: item.listingId, propertyId: '12345', availability: 'Saturday' }] });
   await agent(api.get(workspace + '/tours')).expect(200).expect(({ body }) => {
     expect(body.tours).toMatchObject([{ householdId, listingId: item.listingId, requestedTime: 'Saturday' }]);
   });
   await agent(api.get('/api/v1/realtor/pipeline')).expect(200).expect(({ body }) => {
     expect(body.buyers).toMatchObject([{ householdId, stage: 'search_tour' }]);
   });
+  await agent(api.patch(`/api/v1/realtor/tours/${householdId}/${item.listingId}`))
+    .send({ status: 'declined', response: 'The home is no longer available.' }).expect(200);
+  await agent(api.get(today)).expect(200, { items: [] });
+
 });

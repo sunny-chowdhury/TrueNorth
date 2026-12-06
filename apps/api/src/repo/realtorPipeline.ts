@@ -5,7 +5,7 @@ import {
   type BuyerOnboardingInput, type ListingReaction, type PipelineBuyer, type RealtorBuyerWorkspace, type StageKey,
 } from '@truenorth/shared';
 import { NotFoundError } from '../utils/errors';
-import { createHouseholdAccess, type HouseholdProfile } from './householdAccess';
+import { createHouseholdAccess, type HouseholdProfile, type PrimaryPairing } from './householdAccess';
 
 interface Journey {
   stage?: StageKey;
@@ -13,7 +13,7 @@ interface Journey {
   readiness?: { buyerAgreement?: unknown; preApproval?: unknown };
 }
 
-function summarize(householdId: string, profile: HouseholdProfile, journey?: Journey): PipelineBuyer {
+function summarize(householdId: string, profile: HouseholdProfile, pairing: PrimaryPairing, journey?: Journey): PipelineBuyer {
   const onboardingRequired = profile.onboardingStep === 'pending';
   const stage = DEFAULT_TEMPLATE.stages.find(({ key }) => key === journey?.stage)?.key ?? null;
   const paused = journey?.paused === true;
@@ -24,7 +24,8 @@ function summarize(householdId: string, profile: HouseholdProfile, journey?: Jou
     if (!journey?.readiness?.buyerAgreement) nextAction = 'Record signed agreement';
     else if (!journey.readiness.preApproval) nextAction = 'Record or waive pre-approval';
   } else if (stage === 'search_tour') nextAction = 'Review homes and tours';
-  return { householdId, displayName: profile.displayName || 'Buyer household', stage, paused, onboardingRequired, nextAction };
+  return { householdId, displayName: profile.displayName || 'Buyer household', stage, paused, onboardingRequired, nextAction,
+    threadId: onboardingRequired ? null : householdThreadId(householdId, pairing.pairingId) };
 }
 
 export function createDynamoRealtorPipelineRepo({ tableName, client }: { tableName: string; client?: DynamoDBDocumentClient }) {
@@ -43,8 +44,8 @@ export function createDynamoRealtorPipelineRepo({ tableName, client }: { tableNa
     }));
     const buyers = await Promise.all([...new Set(ids.flat())].map(async (id) => {
       try {
-        const { profile } = await authorizedBuyer(userId, id);
-        return summarize(id, profile, await readJourney(id));
+        const { profile, pairing } = await authorizedBuyer(userId, id);
+        return summarize(id, profile, pairing, await readJourney(id));
       } catch (error) {
         if (!(error instanceof NotFoundError)) throw error;
       }
@@ -55,7 +56,7 @@ export function createDynamoRealtorPipelineRepo({ tableName, client }: { tableNa
 
   async function getBuyer(userId: string, id: string): Promise<RealtorBuyerWorkspace> {
     const { profile, pairing } = await authorizedBuyer(userId, id);
-    const buyer = summarize(id, profile, await readJourney(id));
+    const buyer = summarize(id, profile, pairing, await readJourney(id));
     if (buyer.onboardingRequired) return { ...buyer, preferences: null, threadId: null, listings: [] };
 
     const { PK } = keys.household(id);
