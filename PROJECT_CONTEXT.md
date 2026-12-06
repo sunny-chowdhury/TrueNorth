@@ -15,15 +15,14 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 | Environment | What is available |
 | --- | --- |
-| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, and Buyer workspaces. The live API reports commit `d8c7d20`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47693491282) |
-| Current workspace | Signed-in Realtor Today uses a live queue. Tours have confirmed times and post-tour follow-up. This revision is pending a dev deployment. |
+| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, and scheduled tour follow-up. The live API reports commit `a8be78f`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47695810015) |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
 
 - The React marketing site serves `/`. Its homepage hero uses the fireplace living room, the Buyer section uses the people-at-home photo, and the sign-in panel uses the sunlit nook. Optimized production WebP files are in [the web photo assets](apps/web/src/assets/photos/README.md). The supplied originals are in the local `apps/web/public/hero-images` folder.
 - Google sign-in starts at `/login`, `/login/buyer`, or `/login/realtor` and returns through `/auth/callback`. Explicit Buyer or Realtor sign-in lands in that portal. An existing verified Google account can add the other role by signing in through that portal. Its existing access and Household data are preserved. General sign-in sends dual-role users to `/account` to choose a portal. Use **Account** to switch between roles or sign out.
-- The signed-in landing pages are `/buyer/home` and `/realtor/today`. The [dev walkthrough](https://d3291i4f4cvj53.cloudfront.net/preview) shows the original mockup-based experiences with fictional data, including sample documents, tours, attention items, and pipeline. The signed-in Realtor Today shows the Realtor’s live queue once the Today update is deployed.
+- The signed-in landing pages are `/buyer/home` and `/realtor/today`. The [dev walkthrough](https://d3291i4f4cvj53.cloudfront.net/preview) shows the original mockup-based experiences with fictional data, including sample documents, tours, attention items, and pipeline. The signed-in Realtor Today shows the Realtor’s live queue.
 - Dev reuses Sustain’s Google OAuth client with its own Cognito pool and app clients. The web uses a server-side code exchange, PKCE, a verified ID token, an in-memory access token, and a rotating HttpOnly refresh cookie. Persisted user roles and the active portal role govern API access.
 
 ## Buyer invitations and Household setup
@@ -106,7 +105,7 @@ All paths below are relative to `/api/v1`.
 
 - The Pipeline release passed all 73 tests and the deployed web bundle passed a Chrome walkthrough against a local API fixture, including message sending and moving a card to Search & Tour. CloudFront reported the new API commit after rollout.
 
-- The Today and tour follow-up release passed the build, typecheck, and 75 tests. Chrome verified exact queue destinations, clearing all three item types, and the same confirmed tour time in both portals using test data.
+- The Today and tour follow-up release passed the build, typecheck, and 75 tests. Chrome verified exact queue destinations, clearing all three item types, and the same confirmed tour time in both portals against a local API fixture through the deployed web bundle.
 
 ## Next work
 
