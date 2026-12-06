@@ -15,15 +15,14 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 | Environment | What is available |
 | --- | --- |
-| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, and manual Zillow listing delivery. The live API reports commit `2b87502`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47556282495) |
-| Current workspace | Live Get Ready checklist and journey transition, Buyer listing reactions, Buyer tour requests, and Realtor replies. Built and verified locally. These changes are pending a dev deployment. |
+| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, and Realtor replies. The live API reports commit `9611a56`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47689880404) |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
 
 - The React marketing site serves `/`. Its homepage hero uses the fireplace living room, the Buyer section uses the people-at-home photo, and the sign-in panel uses the sunlit nook. Optimized production WebP files are in [the web photo assets](apps/web/src/assets/photos/README.md). The supplied originals are in the local `apps/web/public/hero-images` folder.
 - Google sign-in starts at `/login`, `/login/buyer`, or `/login/realtor` and returns through `/auth/callback`. Explicit Buyer or Realtor sign-in lands in that portal. An existing verified Google account can add the other role by signing in through that portal. Its existing access and Household data are preserved. General sign-in sends dual-role users to `/account` to choose a portal. Use **Account** to switch between roles or sign out.
-- The signed-in landing pages are `/buyer/home` and `/realtor/today`. The [dev walkthrough](https://d3291i4f4cvj53.cloudfront.net/preview) shows the original mockup-based experiences with fictional data, including sample documents, tours, attention items, and pipeline. The signed-in Realtor Today still includes a sample week and attention queue. The workspace adds a real **Tour requests** section.
+- The signed-in landing pages are `/buyer/home` and `/realtor/today`. The [dev walkthrough](https://d3291i4f4cvj53.cloudfront.net/preview) shows the original mockup-based experiences with fictional data, including sample documents, tours, attention items, and pipeline. The signed-in Realtor Today still includes a sample week and attention queue. The signed-in page also shows real **Tour requests**.
 - Dev reuses Sustain’s Google OAuth client with its own Cognito pool and app clients. The web uses a server-side code exchange, PKCE, a verified ID token, an in-memory access token, and a rotating HttpOnly refresh cookie. Persisted user roles and the active portal role govern API access.
 
 ## Buyer invitations and Household setup
@@ -42,7 +41,7 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 ## Get Ready, reactions, and tours
 
-These features are implemented in the workspace and pending deployment.
+These features are live on dev.
 
 ### Get Ready checklist
 
@@ -83,8 +82,9 @@ All paths below are relative to `/api/v1`.
 ## Verification
 
 - The deployed self-invite and dual-role release passed live API and sign-in entry-point checks. The browser walkthrough used simulated Google sign-in. The user confirmed that same-account sign-in and messaging work in dev.
-- For the Get Ready and tour workspace changes, `npm run build`, `npm run typecheck`, and all 72 tests passed. Chrome exercised the checklist, persistent reactions, the locked and unlocked tour button, and Realtor confirmation through the local API with an in-memory DynamoDB fixture. [Workflow tests](apps/api/test/listingWorkflow.test.ts)
-- To test after deployment, use a fresh Household or one still at Get Ready. Send a Zillow home before recording checklist completion. Verify that the Buyer can react but cannot request a tour, then record the signed agreement and pre-approval or waiver. Request a tour as the Buyer and reply from Realtor Today. Both sides can use the same Google email.
+- For the Get Ready and tour release, `npm run build`, `npm run typecheck`, and all 72 tests passed. Chrome exercised the checklist, persistent reactions, the locked and unlocked tour button, and Realtor confirmation through the local API with an in-memory DynamoDB fixture. [Workflow tests](apps/api/test/listingWorkflow.test.ts)
+- Dev deployment smoke checks confirmed the new API commit at CloudFront. The deployed web bundle passed the checklist-to-confirmed-tour walkthrough against a local API fixture.
+- To test on dev, use a fresh Household or one still at Get Ready. Send a Zillow home before recording checklist completion. Verify that the Buyer can react but cannot request a tour, then record the signed agreement and pre-approval or waiver. Request a tour as the Buyer and reply from Realtor Today. Both sides can use the same Google email.
 
 ## Next work
 
