@@ -57,6 +57,12 @@ export const keys = {
   }),
   feedRead: (userId: string, householdId: string): Key => ({ PK: `USER#${userId}`, SK: `FEEDREAD#HH#${householdId}` }),
 
+  // Tours are keyed by the sent listing, so a repeat cannot create a second request.
+  tourRequest: (householdId: string, listingId: string): Key => ({ PK: `HH#${householdId}`, SK: `TOUR#${listingId}` }),
+  tourByRealtor: (realtorId: string, requestedAt: string, householdId: string, listingId: string): Gsi1 => ({
+    GSI1PK: `REALTOR#${realtorId}`, GSI1SK: `TOUR#${requestedAt}#${householdId}#${listingId}`,
+  }),
+
   // Journey, deals, Today
   journey: (householdId: string): Key => ({ PK: `HH#${householdId}`, SK: 'JOURNEY' }),
   journeyByRealtor: (realtorId: string, stageOrder: number, enteredAt: string, householdId: string): Gsi2 => ({
@@ -95,6 +101,8 @@ export const keys = {
 export const prefixes = {
   pairings: 'PAIRING#',
   feed: 'FEED#',
+  reactions: 'REACT#',
+  tours: 'TOUR#',
   reactionsFor: (listingHash: string) => `REACT#${listingHash}#`,
   deals: 'DEAL#',
   stageEvents: 'STAGEEV#',

@@ -9,6 +9,10 @@ import { authenticate, AuthedRequest, TokenVerifier, webClientOnly } from './mid
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { UserRepo } from './repo/users';
+import type { ListingActionsRepo } from './repo/listingActions';
+import { createListingActionsRouter } from './routes/listingActions';
+import type { HouseholdReadinessRepo } from './repo/householdReadiness';
+import { createHouseholdReadinessRouter } from './routes/householdReadiness';
 import { type MessagingRepo } from './repo/messaging';
 import { messagingRouter } from './routes/messaging';
 import { ZillowFeedRepo } from './repo/zillowFeed';
@@ -26,6 +30,8 @@ export interface AppDeps {
   messaging?: MessagingRepo;
   zillowFeed?: ZillowFeedRepo;
   householdOnboarding?: HouseholdOnboardingDependencies;
+  readiness?: HouseholdReadinessRepo;
+  listingActions?: ListingActionsRepo;
 }
 
 export function createApp(deps: AppDeps) {
@@ -61,6 +67,8 @@ export function createApp(deps: AppDeps) {
   v1.use(authenticate({ verify: deps.verify, users: deps.users }));
   if (deps.householdOnboarding) v1.use(householdOnboardingRoutes(deps.householdOnboarding));
   if (deps.messaging) v1.use('/threads', messagingRouter(deps.messaging));
+  if (deps.listingActions) v1.use(createListingActionsRouter(deps.listingActions));
+  if (deps.readiness) v1.use(createHouseholdReadinessRouter(deps.readiness));
   if (deps.zillowFeed) v1.use(createZillowFeedRouter(deps.zillowFeed));
 
   v1.get('/users/me', webClientOnly, (req: AuthedRequest, res) => {

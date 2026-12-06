@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { DEFAULT_TEMPLATE, type StageDef } from '../../../../packages/shared/src/journey/template';
 import type { ZillowFeedEntry } from '../../../../packages/shared/src/zillow';
 import type { BuyerHousehold } from '../../../../packages/shared/src/householdOnboarding';
+import { BuyerReadinessPanel, useBuyerReadiness } from './HouseholdReadiness';
+import { BuyerListingActions, useBuyerListingActions } from './ListingActions';
 import { PortalBrand, PortalDialog } from './PortalChrome';
 
 const stageDetails = [
@@ -86,6 +88,9 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
   const [feedError, setFeedError] = useState(false);
   const [journeyDialog, setJourneyDialog] = useState<BuyerDialog>();
   const preferences = household.onboarding?.preferences;
+  const { readiness, failed: readinessFailed } = useBuyerReadiness(accessToken, household.householdId);
+  const listingActions = useBuyerListingActions(accessToken, household.householdId);
+  const journeyStage = readiness?.stage ?? household.stage;
   useEffect(() => { document.title = 'Buyer Home | TrueNorth'; }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -128,11 +133,16 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
         <p>Your buyer workspace</p>
         <h1>Welcome, {household.displayName}</h1>
       </div>
-      {household.stage && <Journey currentStage={household.stage} open={setJourneyDialog} />}
+      {journeyStage && <Journey currentStage={journeyStage} open={setJourneyDialog} />}
+      {journeyStage && <BuyerReadinessPanel readiness={readiness} failed={readinessFailed} />}
       <div className="buyer-columns">
         <section id="buyer-homes" className="buyer-homes" aria-labelledby="sent-homes-title">
           <div className="portal-row portal-feed-heading"><h2 id="sent-homes-title">Homes sent to you</h2></div>
           {feedError && <p role="status">We couldn’t refresh your homes. We’ll try again shortly.</p>}
+          {listingActions.loadError && <div className="portal-panel buyer-side-card">
+            <p role="status">We couldn’t refresh reactions and tour requests.</p>
+            <button type="button" className="portal-button" onClick={listingActions.refresh}>Try again</button>
+          </div>}
           {!listings && !feedError && <p role="status">Loading homes…</p>}
           {listings?.length === 0 && !feedError && <div className="portal-panel buyer-side-card"><p>Homes from {household.realtorName} will appear here.</p></div>}
           <div className="buyer-listings">
@@ -142,6 +152,7 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
                 <h3>Property {listing.propertyId}</h3>
                 <p>{listing.beds} bd · {listing.baths} ba · {listing.sqft.toLocaleString('en-US')} sqft</p>
                 <a className="buyer-source" href={listing.url} target="_blank" rel="noreferrer">View on Zillow</a>
+                <BuyerListingActions listing={listing} actions={listingActions} />
               </div>
             </article>)}
           </div>

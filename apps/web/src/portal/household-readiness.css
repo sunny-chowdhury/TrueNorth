@@ -1,0 +1,52 @@
+.readiness-panel {
+  display: grid;
+  gap: 12px;
+  margin-block: 20px;
+  padding: 20px;
+}
+
+.readiness-panel h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.readiness-panel > .portal-button {
+  justify-self: start;
+}
+
+.readiness-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readiness-items li {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--portal-bg);
+}
+
+.readiness-status {
+  color: var(--portal-muted);
+}
+
+.readiness-status[data-complete='true'] {
+  color: var(--portal-teal);
+  font-weight: 650;
+}
+
+.readiness-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.realtor-readiness {
+  max-width: 820px;
+  margin-inline: auto;
+}

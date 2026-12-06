@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RealtorTourRequests } from './ListingActions';
 import { PortalBrand, PortalDialog } from './PortalChrome';
 
 const week = [
@@ -43,7 +44,7 @@ const realtorNav = ['Today', 'Pipeline', 'Listings', 'Documents', 'Messages'] as
 type RealtorPanel = Exclude<typeof realtorNav[number], 'Today'>;
 type RealtorDialog = { panel: RealtorPanel } | { item: QueueItem };
 
-export function RealtorToday({ preview = false }: { preview?: boolean }) {
+export function RealtorToday({ preview = false, accessToken }: { preview?: boolean; accessToken?: string }) {
   const homePath = preview ? '/preview/realtor' : '/realtor/today';
   const [dialog, setDialog] = useState<RealtorDialog>();
   const [expanded, setExpanded] = useState<Set<GroupId>>(() => new Set());
@@ -82,6 +83,7 @@ export function RealtorToday({ preview = false }: { preview?: boolean }) {
           {!preview && <Link to="/realtor/invites" className="portal-button portal-button--primary">Invite a buyer</Link>}
         </div>
       </div>
+      {!preview && accessToken && <RealtorTourRequests accessToken={accessToken} />}
       <section className="portal-panel realtor-week" aria-labelledby="realtor-week-title">
         <h2 id="realtor-week-title" className="portal-label">Week ahead · Key dates</h2>
         <ul>{week.map((data) => <li key={data.day} className={'tone' in data ? `week-${data.tone}` : undefined}><strong>{data.day}</strong><span>{data.item}</span></li>)}</ul>

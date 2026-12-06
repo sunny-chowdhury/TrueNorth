@@ -1,0 +1,153 @@
+.listing-actions {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.75rem;
+  margin-top: 0.65rem;
+  border-top: 1px solid var(--portal-line);
+}
+
+.listing-actions .buyer-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.listing-actions .buyer-reactions .portal-button {
+  flex: 1 1 auto;
+  padding-inline: 0.45rem;
+}
+
+.listing-actions > .portal-button {
+  justify-self: start;
+}
+
+.listing-actions p,
+.listing-tour-status p,
+.listing-action-form p,
+.realtor-tour-requests p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.listing-actions > .portal-muted,
+.listing-tour-status p {
+  font-size: 0.875rem;
+}
+
+.listing-actions button:disabled,
+.listing-action-form button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.listing-tour-status {
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid var(--portal-line);
+  border-radius: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--portal-paper);
+}
+
+.listing-action-error {
+  color: var(--portal-rust);
+}
+
+.listing-action-form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.listing-action-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--portal-line);
+  border-radius: 0.45rem;
+  padding: 0.65rem;
+  background: var(--portal-paper);
+  color: var(--portal-ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.listing-action-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  margin: 0;
+  border: 1px solid var(--portal-line);
+  border-radius: 0.45rem;
+  padding: 0.65rem;
+}
+
+.listing-action-form fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.listing-action-form fieldset legend,
+.listing-action-form > label {
+  font-weight: 700;
+}
+
+.listing-action-form-buttons,
+.listing-action-load-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.realtor-tour-requests {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.15rem;
+  margin-block: 1rem;
+}
+
+.realtor-tour-requests h2,
+.realtor-tour-requests h3 {
+  margin: 0;
+}
+
+.realtor-tour-requests h2 {
+  font-size: 1.1rem;
+}
+
+.realtor-tour-history summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.realtor-tour-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.realtor-tour-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  border-top: 1px solid var(--portal-line);
+  padding-block: 0.65rem;
+}
+
+.realtor-tour-row h3 {
+  font-size: 1rem;
+}
+
+.realtor-tour-row .listing-tour-status {
+  margin-top: 0.4rem;
+}
+
+.realtor-tour-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

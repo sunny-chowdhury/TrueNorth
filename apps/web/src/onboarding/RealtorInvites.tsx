@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, Copy, MailPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { BuyerOnboardingInput } from '../../../../packages/shared/src/householdOnboarding';
+import type { InvitedHousehold } from '../../../../packages/shared/src/householdOnboarding';
 import { PortalBrand, PortalDialog } from '../portal/PortalChrome';
 import './realtor-invites.css';
 
@@ -17,7 +17,6 @@ type Invite = {
   expiresAt: string;
 };
 
-type SharedPreferences = BuyerOnboardingInput['preferences'];
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
 type InvitationResult = {
@@ -63,7 +62,8 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
   const [copyStatus, setCopyStatus] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [selectedInvite, setSelectedInvite] = useState<Invite>();
-  const [sharedPreferences, setSharedPreferences] = useState<SharedPreferences | null>();
+  const [sharedHousehold, setSharedHousehold] = useState<InvitedHousehold | null>();
+  const sharedPreferences = sharedHousehold?.preferences;
   const [preferencesError, setPreferencesError] = useState(false);
   const copyField = useRef<HTMLInputElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -110,9 +110,9 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
   useEffect(() => {
     if (!selectedInvite) return;
     const controller = new AbortController();
-    void request<{ household: { preferences: SharedPreferences } | null }>(`${invitesPath}/${encodeURIComponent(selectedInvite.id)}/household`, { signal: controller.signal })
+    void request<{ household: InvitedHousehold | null }>(`${invitesPath}/${encodeURIComponent(selectedInvite.id)}/household`, { signal: controller.signal })
       .then(({ household }) => {
-        if (!controller.signal.aborted) setSharedPreferences(household?.preferences ?? null);
+        if (!controller.signal.aborted) setSharedHousehold(household);
       }, () => {
         if (!controller.signal.aborted) setPreferencesError(true);
       });
@@ -120,7 +120,7 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
   }, [request, selectedInvite]);
 
   function openPreferences(invite: Invite) {
-    setSharedPreferences(undefined);
+    setSharedHousehold(undefined);
     setPreferencesError(false);
     setSelectedInvite(invite);
   }
@@ -241,8 +241,9 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
     {selectedInvite && <PortalDialog title="Buyer preferences" onClose={() => setSelectedInvite(undefined)}>
       <p><strong>{selectedInvite.buyerName || selectedInvite.email}</strong></p>
       {preferencesError && <p role="alert">We couldn’t load preferences. Close this window and try again.</p>}
-      {sharedPreferences === undefined && !preferencesError && <p role="status">Loading preferences…</p>}
-      {sharedPreferences === null && <p>Preferences will appear once your buyer finishes setup, while you’re paired with their Household.</p>}
+      {sharedHousehold === undefined && !preferencesError && <p role="status">Loading preferences…</p>}
+      {sharedHousehold === null && <p>Preferences will appear once your buyer finishes setup, while you’re paired with their Household.</p>}
+      {sharedHousehold && <Link className="portal-button portal-button--primary" to={`/realtor/households/${encodeURIComponent(sharedHousehold.householdId)}/readiness`}>Open Get Ready checklist</Link>}
       {sharedPreferences && <dl className="portal-data">
         <dt>Areas</dt><dd>{sharedPreferences.locations.join(', ')}</dd>
         {sharedPreferences.budgetMin !== undefined && <><dt>Minimum budget</dt><dd>{currency.format(sharedPreferences.budgetMin)}</dd></>}
