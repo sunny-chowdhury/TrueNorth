@@ -60,14 +60,14 @@ These features are live on dev.
 
 Live on dev. The public walkthrough retains the sample pipeline summary.
 
-- In signed-in **Realtor Today**, **Pipeline** and **Open board view** lead to `/realtor/pipeline`. Cards come from the Realtor’s active primary pairings and are grouped by persisted stage, with separate buckets for paused journeys and legacy Households without a stage. Buyers enter the board when they accept their invitation. Cards show who is waiting on setup or which readiness step comes next.
+- The shared Realtor navigation links Today, Pipeline, and Messages from signed-in Realtor screens and keeps Pipeline highlighted in Buyer detail. Cards come from the Realtor’s active primary pairings and are grouped by persisted stage, with separate buckets for paused journeys and legacy Households without a stage. Buyers enter the board when they accept their invitation. Cards show a real deadline, tour request, unread message, or readiness step when available. Empty stages use compact lanes.
 - Open a card to reach `/realtor/households/:householdId`. **Overview** shows shared preferences and the Get Ready checklist. **Documents** shows the agreement and pre-approval confirmations. **Homes** lists Zillow properties sent by that Realtor, reactions from Household members, and scoped tour requests and replies. **Messages** opens the Household’s existing conversation.
 - Checklist confirmations still use the same transaction and journey rules. Buyer detail updates its stage after the confirmation, and returning to Pipeline shows the card under Search & Tour. The old readiness bookmark redirects to Documents in Buyer detail.
 - The signed-in Pipeline requires the Realtor role and an active primary pairing. Other Realtors cannot read the Buyer workspace or its tour requests or conversation. Pending setup shows the stage and status while preferences, listing details, and messages remain unavailable.
 
 ## Realtor Today and tour follow-up
 
-- Signed-in Realtor Today derives the queue from current Household state. It shows incoming tour requests, unread messages, and Get Ready checklists. Each item opens the relevant listing, conversation, or checklist in Buyer detail. Replying to a tour, reading a conversation, or advancing the checklist clears its item. The public walkthrough keeps the sample experience.
+- Signed-in Realtor Today derives the queue from current Household state. It features the earliest overdue or imminent deadline, lists incoming tour requests, unread messages, and Get Ready checklists, and groups upcoming Deal deadlines by date under Week ahead. Each item opens the relevant listing, conversation, or checklist in Buyer detail. Replying to a tour, reading a conversation, or advancing the checklist clears its item. The public walkthrough keeps the sample experience.
 - A Realtor confirmation includes the date and time plus a reply. Both portals display the confirmed time in the viewer’s local time zone. Old text-only confirmations can have a time added from the Buyer workspace.
 - After the scheduled time, the Buyer can share feedback about the home. The Realtor can see it and record a private next step. The API applies Household and role checks to these actions and leaves the private note out of Buyer responses.
 

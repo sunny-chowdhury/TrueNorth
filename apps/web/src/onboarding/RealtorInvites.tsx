@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, Copy, MailPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { InvitedHousehold } from '../../../../packages/shared/src/householdOnboarding';
-import { PortalBrand, PortalDialog } from '../portal/PortalChrome';
+import { PortalDialog } from '../portal/PortalChrome';
+import { RealtorFrame } from '../portal/RealtorFrame';
 import './realtor-invites.css';
 
 const invitesPath = '/api/v1/households/invites';
@@ -176,13 +177,7 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
     ? `mailto:${encodeURIComponent(result.invite.email).replace(/%40/g, '@')}?subject=${encodeURIComponent('Your TurnNorth invitation')}&body=${encodeURIComponent(`Hi${result.invite.buyerName ? ` ${result.invite.buyerName}` : ''},\n\nHere’s your link to join me on TurnNorth:\n${result.inviteUrl}\n\nOpen the link and sign in with your Google account to get started.`)}`
     : undefined;
 
-  return <div className="portal realtor-invites">
-    <a className="skip-link" href="#invitations-main">Skip to content</a>
-    <header className="buyer-chrome realtor-invites-header">
-      <PortalBrand to="/realtor/today" />
-      <Link to="/realtor/today">Back to Realtor Today</Link>
-    </header>
-    <main className="realtor-invites-main" id="invitations-main">
+  return <RealtorFrame className="realtor-invites-main">
       <div className="portal-intro realtor-invites-intro">
         <h1>Buyer invitations</h1>
         <p>Invite a buyer to your TurnNorth workspace. They’ll sign in and tell you what they’re looking for.</p>
@@ -237,7 +232,6 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
           {invites?.some((invite) => invite.status === 'pending') && <p className="realtor-invites-note">Creating a new link replaces the previous link for that buyer.</p>}
         </section>
       </div>
-    </main>
     {selectedInvite && <PortalDialog title="Buyer preferences" onClose={() => setSelectedInvite(undefined)}>
       <p><strong>{selectedInvite.buyerName || selectedInvite.email}</strong></p>
       {preferencesError && <p role="alert">We couldn’t load preferences. Close this window and try again.</p>}
@@ -252,5 +246,5 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
         {sharedPreferences.bathsMin !== undefined && <><dt>Bathrooms</dt><dd>{sharedPreferences.bathsMin}+</dd></>}
       </dl>}
     </PortalDialog>}
-  </div>;
+  </RealtorFrame>;
 }

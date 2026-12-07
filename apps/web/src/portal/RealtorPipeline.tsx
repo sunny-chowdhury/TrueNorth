@@ -1,13 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ExternalLink, Search } from 'lucide-react';
-import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, ExternalLink, Plus, Search } from 'lucide-react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { DEFAULT_TEMPLATE, type StageKey } from '../../../../packages/shared/src/journey/template';
 import type { PipelineBuyer, RealtorBuyerWorkspace } from '../../../../packages/shared/src/realtorPipeline';
+import { dealDateLabels } from '../../../../packages/shared/src/dealWorkflow';
+import type { RealtorTodayState } from '../../../../packages/shared/src/realtorToday';
 import { Messaging } from '../messaging/Messaging';
 import { RealtorDealWorkspace } from './DealWorkflow';
 import { RealtorReadiness } from './HouseholdReadiness';
 import { RealtorTourRequests } from './ListingActions';
-import { PortalBrand } from './PortalChrome';
+import { RealtorFrame } from './RealtorFrame';
+import { deadlineTiming, todaySchedule } from './todayItems';
 import './realtor-pipeline.css';
 
 const lanes = [
@@ -45,22 +48,6 @@ function useRealtorData<T>(accessToken: string, path: string) {
   return { data, setData, error, reload: () => setRefresh((value) => value + 1) };
 }
 
-function RealtorFrame({ children }: { children: ReactNode }) {
-  return <div className="portal pipeline-portal">
-    <a className="skip-link" href="#pipeline-main">Skip to content</a>
-    <header className="buyer-chrome pipeline-chrome">
-      <PortalBrand to="/realtor/today" />
-      <nav aria-label="Realtor navigation" className="buyer-nav">
-        <NavLink to="/realtor/today">Today</NavLink>
-        <NavLink to="/realtor/pipeline">Pipeline</NavLink>
-        <NavLink to="/realtor/messages">Messages</NavLink>
-      </nav>
-      <Link className="buyer-account" to="/account">Account</Link>
-    </header>
-    <main id="pipeline-main" className="pipeline-main">{children}</main>
-  </div>;
-}
-
 function LoadState({ error, retry, text }: { error: string; retry: () => void; text: string }) {
   return <div className="portal-panel pipeline-empty">
     {error ? <><p role="alert">{error}</p><button className="portal-button" type="button" onClick={retry}>Try again</button></>
@@ -70,13 +57,27 @@ function LoadState({ error, retry, text }: { error: string; retry: () => void; t
 
 export function RealtorPipeline({ accessToken }: { accessToken: string }) {
   const { data, error, reload } = useRealtorData<{ buyers: PipelineBuyer[] }>(accessToken, '/pipeline');
+  const { data: todayData } = useRealtorData<RealtorTodayState>(accessToken, '/today');
   const [search, setSearch] = useState('');
   useEffect(() => { document.title = 'Pipeline | TurnNorth'; }, []);
   const visible = data?.buyers.filter((buyer) => buyer.displayName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  return <RealtorFrame>
-    <div className="pipeline-heading">
+  const { today, tomorrow, deadlines } = todaySchedule(todayData?.items ?? []);
+  const signals = new Map<string, { label: string; urgent?: boolean }>();
+  for (const item of [...deadlines, ...(todayData?.items ?? []).filter(({ kind }) => kind === 'tour' || kind === 'message')]) {
+    if (signals.has(item.householdId)) continue;
+    if (item.kind === 'deadline') signals.set(item.householdId, {
+      label: `${dealDateLabels[item.deadlineKind]} · ${deadlineTiming(item.dueOn, today, tomorrow)}`,
+      urgent: item.dueOn <= tomorrow,
+    });
+    if (item.kind === 'tour') signals.set(item.householdId, { label: 'Tour requested' });
+    if (item.kind === 'message') signals.set(item.householdId, {
+      label: `${item.unreadCount} unread ${item.unreadCount === 1 ? 'message' : 'messages'}`,
+    });
+  }
+  return <RealtorFrame className="pipeline-main">
+    <div className="pipeline-heading workspace-masthead">
       <div><h1>Pipeline</h1>{data && <p className="portal-muted">{data.buyers.length} {data.buyers.length === 1 ? 'buyer household' : 'buyer households'}</p>}</div>
-      <Link className="portal-button portal-button--primary" to="/realtor/invites">Invite a buyer</Link>
+      <Link className="portal-button workspace-action" to="/realtor/invites"><Plus size={17} aria-hidden="true" /> Invite a buyer</Link>
     </div>
     {!data ? <LoadState error={error} retry={reload} text="Loading your pipeline…" /> : data.buyers.length === 0
       ? <div className="portal-panel pipeline-empty"><h2>No buyers in your pipeline yet</h2><p>Buyers appear here after they accept your invitation.</p></div>
@@ -84,22 +85,30 @@ export function RealtorPipeline({ accessToken }: { accessToken: string }) {
         <label className="pipeline-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Find a buyer" placeholder="Find a buyer" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
         {error && <LoadState error={error} retry={reload} text="" />}
         {visible?.length === 0 && <p role="status">No buyers match your search.</p>}
-        <div className="pipeline-board" role="region" aria-label="Buyers grouped by journey stage" tabIndex={0}>
+        {visible?.length !== 0 && <div className="pipeline-board" role="region" aria-label="Buyers grouped by journey stage" tabIndex={0}>
           {lanes.map(({ key, label }) => {
             const buyers = visible?.filter((buyer) => laneFor(buyer) === key) ?? [];
-            if ((key === 'paused' || key === 'unassigned') && buyers.length === 0) return null;
-            return <section className="pipeline-lane" key={key} aria-labelledby={`lane-${key}`}>
-              <header><h2 id={`lane-${key}`}>{label}</h2><span>{buyers.length}</span></header>
-              {!buyers.length && <p className="portal-muted">No buyers</p>}
-              <ul>{buyers.map((buyer) => <li key={buyer.householdId}>
-                <Link className="pipeline-card" to={`/realtor/households/${encodeURIComponent(buyer.householdId)}`}>
-                  <strong>{buyer.displayName}</strong><ArrowRight size={16} aria-hidden="true" />
-                  <span>{buyer.nextAction}</span>
-                </Link>
-              </li>)}</ul>
+            const empty = buyers.length === 0;
+            if (empty && (search.trim() || key === 'paused' || key === 'unassigned')) return null;
+            return <section className={`pipeline-lane${empty ? ' pipeline-lane--empty' : ''}`} data-stage={key} key={key} aria-labelledby={`lane-${key}`}>
+              <header><h2 id={`lane-${key}`}>{label}</h2><span aria-label={`${buyers.length} buyers`}>{buyers.length}</span></header>
+              {!empty && <ul>{buyers.map((buyer) => {
+                const initials = buyer.displayName.replace(/\s*\(Demo\)$/i, '').trim().split(/\s+/)
+                  .filter((part) => /[\p{L}\p{N}]/u.test(part)).slice(0, 2)
+                  .map((part) => Array.from(part)[0]).join('').toLocaleUpperCase();
+                const signal = buyer.paused ? undefined : signals.get(buyer.householdId);
+                const next = signal?.label ?? (buyer.nextAction === 'Open buyer workspace' ? undefined : buyer.nextAction);
+                return <li key={buyer.householdId}>
+                  <Link className="pipeline-card" to={`/realtor/households/${encodeURIComponent(buyer.householdId)}`}>
+                    <span className="pipeline-card-top" aria-hidden="true"><span className="pipeline-monogram">{initials}</span><ArrowUpRight size={16} /></span>
+                    <strong>{buyer.displayName}</strong>
+                    {next && <span className={`pipeline-card-next${signal?.urgent ? ' pipeline-card-next--urgent' : ''}`}>{next}</span>}
+                  </Link>
+                </li>;
+              })}</ul>}
             </section>;
           })}
-        </div>
+        </div>}
       </>}
   </RealtorFrame>;
 }
@@ -121,7 +130,7 @@ function RealtorBuyerDetail({ accessToken, householdId }: { accessToken: string;
   const buyer = data?.buyer;
   const currentStage = buyer?.paused ? 'Paused' : stageLabel(buyer?.stage ?? null);
   useEffect(() => { document.title = `${buyer?.displayName ?? 'Buyer workspace'} | TurnNorth`; }, [buyer?.displayName]);
-  return <RealtorFrame>
+  return <RealtorFrame className="pipeline-main">
     <Link className="pipeline-back" to="/realtor/pipeline"><ArrowLeft size={17} aria-hidden="true" /> Pipeline</Link>
     {!buyer ? <LoadState error={error} retry={reload} text="Loading buyer workspace…" /> : <>
       <div className="pipeline-heading">
@@ -182,20 +191,5 @@ function SentHomes({ listings }: { listings: RealtorBuyerWorkspace['listings'] }
         <a className="portal-button" href={listing.url} target="_blank" rel="noreferrer">View on Zillow <ExternalLink size={14} aria-hidden="true" /></a>
       </li>)}
     </ul>}
-  </section>;
-}
-
-export function RealtorPipelineSummary({ accessToken }: { accessToken: string }) {
-  const { data, error } = useRealtorData<{ buyers: PipelineBuyer[] }>(accessToken, '/pipeline');
-  const stages = lanes.map(({ key, label }) => ({ key, label, count: data?.buyers.filter((buyer) => laneFor(buyer) === key).length ?? 0 }));
-  const max = Math.max(1, ...stages.map(({ count }) => count));
-  return <section className="portal-panel realtor-side-card">
-    <h2 className="portal-label">Pipeline{data ? ` · ${data.buyers.length} ${data.buyers.length === 1 ? 'buyer' : 'buyers'}` : ''}</h2>
-    {error && <p role="status">Pipeline counts are unavailable.</p>}
-    {!data && !error && <p role="status">Loading pipeline…</p>}
-    {data && <ul className="realtor-pipeline">{stages.filter(({ count }) => count > 0).map(({ key, label, count }) => <li key={key}>
-      <span>{label}</span><span className="realtor-pipeline-bar" style={{ width: `${count / max * 100}%` }} aria-hidden="true" /><span>{count}</span>
-    </li>)}</ul>}
-    <Link className="portal-text-button" to="/realtor/pipeline">Open board view</Link>
   </section>;
 }

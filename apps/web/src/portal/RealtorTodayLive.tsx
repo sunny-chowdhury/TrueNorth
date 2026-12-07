@@ -1,40 +1,30 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, CalendarDays, ClipboardCheck, MessageSquare } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { ArrowRight, CalendarClock, CalendarDays, ClipboardCheck, MessageSquare, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { dealDateLabels } from '../../../../packages/shared/src/dealWorkflow';
 import type { RealtorTodayItem, RealtorTodayState } from '../../../../packages/shared/src/realtorToday';
-import { PortalBrand } from './PortalChrome';
-import { RealtorPipelineSummary } from './RealtorPipeline';
+import { RealtorFrame } from './RealtorFrame';
+import { deadlineTiming, formatDueDate, todaySchedule } from './todayItems';
 
-const deadlineDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const groups = [
-  { kind: 'deadline', title: 'Deal deadlines', icon: CalendarClock },
-  { kind: 'tour', title: 'Tour requests', icon: CalendarDays },
-  { kind: 'message', title: 'Unread messages', icon: MessageSquare },
-  { kind: 'readiness', title: 'Get Ready checklists', icon: ClipboardCheck },
-] as const;
+const headingDate = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Phoenix',
+});
 
 function itemDetails(item: RealtorTodayItem) {
   const home = `/realtor/households/${encodeURIComponent(item.householdId)}`;
   switch (item.kind) {
-    case 'deadline': {
-      const due = deadlineDate.format(new Date(item.dueOn + 'T00:00:00Z'));
-      return { title: `${item.buyerName} · ${dealDateLabels[item.deadlineKind]}`,
-        detail: `${item.overdue ? 'Overdue' : 'Due'} ${due} · ${item.propertyAddress}`,
-        link: home + '?view=deal', action: 'Open deal' };
-    }
+    case 'deadline':
+      return { detail: dealDateLabels[item.deadlineKind], link: home + '?view=deal', icon: CalendarClock };
     case 'tour': {
       const listing = encodeURIComponent(item.listingId);
-      return { title: `${item.buyerName} · Property ${item.propertyId}`,
-        detail: item.availability ? `Buyer available ${item.availability}` : 'Waiting for a tour reply',
-        link: `${home}?view=homes&tour=${listing}#tour-${listing}`, action: 'Open tour request' };
+      return { detail: `Tour requested · ${item.availability || `Property ${item.propertyId}`}`,
+        link: `${home}?view=homes&tour=${listing}#tour-${listing}`, icon: CalendarDays };
     }
     case 'message':
-      return { title: item.buyerName, detail: `${item.unreadCount} unread ${item.unreadCount === 1 ? 'message' : 'messages'}`,
-        link: home + '?view=messages', action: 'Read messages' };
+      return { detail: `${item.unreadCount} unread ${item.unreadCount === 1 ? 'message' : 'messages'}`,
+        link: home + '?view=messages', icon: MessageSquare };
     case 'readiness':
-      return { title: item.buyerName, detail: item.nextAction,
-        link: home + '?view=documents#readiness', action: 'Open checklist' };
+      return { detail: item.nextAction, link: home + '?view=documents#readiness', icon: ClipboardCheck };
   }
 }
 
@@ -79,56 +69,67 @@ export function RealtorTodayLive({ accessToken, name }: { accessToken: string; n
     };
   }, [accessToken, reload]);
 
-  return <div className="portal realtor-portal">
-    <a className="skip-link" href="#realtor-main">Skip to content</a>
-    <aside className="realtor-chrome">
-      <PortalBrand to="/realtor/today" />
-      <nav aria-label="Realtor navigation" className="realtor-nav">
-        <NavLink to="/realtor/today">Today{Boolean(items?.length) && <span className="portal-count">{items?.length}</span>}</NavLink>
-        <NavLink to="/realtor/pipeline">Pipeline</NavLink>
-        <NavLink to="/realtor/messages">Messages</NavLink>
-      </nav>
-      <Link className="realtor-account" to="/account">Account</Link>
-    </aside>
-    <main id="realtor-main" className="realtor-main portal-content">
-      <div className="portal-intro realtor-intro">
-        <div><h1>Today</h1>{name?.trim() && <p>{name.trim()}</p>}</div>
-        <Link to="/realtor/invites" className="portal-button portal-button--primary">Invite a buyer</Link>
+  const now = new Date();
+  const { today, tomorrow, deadlines, urgent } = todaySchedule(items ?? [], now);
+  const priority = urgent[0];
+  const queue = items ? [...urgent.slice(1), ...items.filter((item) => item.kind !== 'deadline')] : [];
+  const upcoming = new Map<string, typeof deadlines>();
+  for (const deadline of deadlines) {
+    if (deadline.dueOn < today) continue;
+    const sameDay = upcoming.get(deadline.dueOn) ?? [];
+    sameDay.push(deadline);
+    upcoming.set(deadline.dueOn, sameDay);
+  }
+  const firstName = name?.trim().split(/\s+/)[0];
+
+  return <RealtorFrame className="today-live" count={items?.length}>
+    <header className="workspace-masthead">
+      <div>
+        <p className="workspace-eyebrow">Today · {headingDate.format(now)}</p>
+        <h1>{firstName ? `Welcome back, ${firstName}.` : 'Today'}</h1>
+        {Boolean(items?.length) && <p className="portal-muted">{items?.length} {items?.length === 1 ? 'item' : 'items'} to review across your buyers</p>}
       </div>
-      <div className="realtor-columns">
-        <div className="realtor-queue" aria-label="Today’s queue">
-          {failed && <div className="portal-panel realtor-side-card">
-            <p role="status">We couldn’t refresh Today.</p>
-            <button type="button" className="portal-button" onClick={() => setReload((value) => value + 1)}>Try again</button>
-          </div>}
-          {!items && !failed && <p role="status">Loading your queue…</p>}
-          {items?.length === 0 && !failed && <section className="portal-panel realtor-side-card">
-            <h2>You’re caught up</h2><p>Deal deadlines, tour requests, unread messages, and Get Ready checklists will appear here.</p>
-          </section>}
-          {groups.map(({ kind, title, icon: Icon }) => {
-            const group = items?.filter((item) => item.kind === kind);
-            if (!group?.length) return null;
-            return <section className={`realtor-group realtor-group--${kind === 'deadline' ? 'deadlines' : 'waiting'}`} key={kind} aria-labelledby={`live-today-${kind}`}>
-              <h2 id={`live-today-${kind}`}>{title} · {group.length}</h2>
-              <div className="portal-panel realtor-group-items">
-                {group.map((item) => {
-                  const { title, detail, link, action } = itemDetails(item);
-                  return <article className="realtor-item" key={item.kind === 'deadline' ? `${link}:${item.deadlineKind}` : link}>
-                    <span className="portal-avatar"><Icon size={18} aria-hidden="true" /></span>
-                    <div className="realtor-item-text"><h3>{title}</h3><p>{detail}</p></div>
-                    <div className="realtor-item-actions">
-                      <Link className="portal-button portal-button--primary" to={link} aria-label={`${action} for ${title}`}>{action}</Link>
-                    </div>
-                  </article>;
-                })}
-              </div>
-            </section>;
-          })}
-        </div>
-        <aside className="realtor-sidebar" aria-label="Pipeline">
-          <RealtorPipelineSummary accessToken={accessToken} />
-        </aside>
+      <Link to="/realtor/invites" className="portal-button workspace-action"><Plus size={17} aria-hidden="true" /> Invite a buyer</Link>
+    </header>
+    {failed && <div className="portal-panel realtor-side-card">
+      <p role="status">We couldn’t refresh Today.</p>
+      <button type="button" className="portal-button" onClick={() => setReload((value) => value + 1)}>Try again</button>
+    </div>}
+    {!items && !failed && <p role="status">Loading your queue…</p>}
+    {items?.length === 0 && !failed && <section className="portal-panel realtor-side-card">
+      <h2>You’re caught up</h2><p>Deal deadlines, tour requests, unread messages, and Get Ready checklists will appear here.</p>
+    </section>}
+    {priority && <section className="today-priority" aria-labelledby="today-priority-heading">
+      <div>
+        <p className="workspace-eyebrow">{deadlineTiming(priority.dueOn, today, tomorrow)}</p>
+        <h2 id="today-priority-heading">{priority.buyerName}</h2>
+        <p>{dealDateLabels[priority.deadlineKind]} · {priority.propertyAddress}</p>
       </div>
-    </main>
-  </div>;
+      <Link className="portal-button workspace-action" to={itemDetails(priority).link}>Open deal <ArrowRight size={16} aria-hidden="true" /></Link>
+    </section>}
+    {(queue.length > 0 || upcoming.size > 0) && <div className="today-layout">
+      {queue.length > 0 && <section aria-labelledby="today-queue">
+        <h2 id="today-queue">Needs your attention</h2>
+        <ul className="today-queue">{queue.map((item) => {
+          const { detail, link, icon: Icon } = itemDetails(item);
+          return <li key={item.kind === 'deadline' ? `${link}:${item.deadlineKind}` : link}>
+            <Link to={link} className="today-task">
+              <span className={`today-task-icon${item.kind === 'deadline' ? ' today-task-icon--urgent' : ''}`}><Icon size={18} aria-hidden="true" /></span>
+              <span><strong>{item.buyerName}</strong><small>{detail}{item.kind === 'deadline' && ` · ${deadlineTiming(item.dueOn, today, tomorrow)}`}</small></span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </li>;
+        })}</ul>
+      </section>}
+      {upcoming.size > 0 && <section className="portal-panel today-week" aria-labelledby="today-week">
+        <h2 id="today-week">Week ahead</h2>
+        <ul>{[...upcoming].map(([dueOn, entries]) => <li key={dueOn}>
+          <time dateTime={dueOn} className={dueOn <= tomorrow ? 'today-date-urgent' : undefined}>{formatDueDate(dueOn)}</time>
+          <div>{entries.map((entry) => <Link key={`${entry.householdId}:${entry.deadlineKind}`} to={itemDetails(entry).link}>
+            <strong>{entry.buyerName}</strong><small>{dealDateLabels[entry.deadlineKind]}</small>
+          </Link>)}</div>
+        </li>)}</ul>
+      </section>}
+    </div>}
+  </RealtorFrame>;
 }

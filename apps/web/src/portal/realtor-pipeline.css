@@ -1,18 +1,27 @@
-.pipeline-main { max-width: 1680px; margin: auto; padding: clamp(16px, 3vw, 36px); min-width: 0; }
+.pipeline-main { max-width: 1680px; margin-inline: auto; padding: clamp(16px, 3vw, 36px); min-width: 0; }
 .pipeline-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
 .pipeline-heading h1 { margin-bottom: 5px; }
 .pipeline-search { display: flex; align-items: center; gap: 9px; max-width: 300px; padding: 8px 12px; border: 1px solid var(--portal-border); border-radius: 8px; background: white; margin-bottom: 16px; }
 .pipeline-search input { min-width: 0; width: 100%; border: 0; font: inherit; background: transparent; color: inherit; }
-.pipeline-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(172px, 1fr); align-items: stretch; gap: 10px; overflow-x: auto; padding: 0 2px 12px; }
-.pipeline-lane { background: #eceae4; border: 1px solid var(--portal-border); border-radius: 12px; min-width: 0; padding: 10px; }
-.pipeline-lane header { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
-.pipeline-lane h2 { font-size: .96rem; }
-.pipeline-lane header span { font-size: .84rem; color: var(--portal-muted); }
-.pipeline-lane > p { padding: 3px 0; font-size: .85rem; }
-.pipeline-lane ul, .workspace-listings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.pipeline-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; text-decoration: none; padding: 11px; background: var(--portal-panel); border: 1px solid var(--portal-border); border-radius: 9px; overflow-wrap: anywhere; }
-.pipeline-card:hover { border-color: var(--portal-teal); }
-.pipeline-card span { grid-column: 1 / -1; color: var(--portal-muted); font-size: .85rem; }
+.pipeline-board { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; padding: 3px 3px 14px; }
+.pipeline-lane { --lane-accent: #a1a998; flex: 1 0 142px; min-width: 0; border-top: 3px solid var(--lane-accent); padding-top: 9px; }
+.pipeline-lane[data-stage="get_ready"] { --lane-accent: #829d75; }
+.pipeline-lane[data-stage="search_tour"] { --lane-accent: #397a61; }
+.pipeline-lane[data-stage="make_offer"] { --lane-accent: #b2714e; }
+.pipeline-lane[data-stage="under_contract"] { --lane-accent: #ae573b; }
+.pipeline-lane[data-stage="closing"], .pipeline-lane[data-stage="home"] { --lane-accent: #6a8b65; }
+.pipeline-lane--empty { flex: 0 0 90px; border-color: var(--portal-border); }
+.pipeline-lane header { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-bottom: 9px; }
+.pipeline-lane h2 { font-size: .86rem; }
+.pipeline-lane header span { font-size: .8rem; color: var(--portal-muted); font-variant-numeric: tabular-nums; }
+.pipeline-lane ul, .workspace-listings { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.pipeline-card { display: grid; gap: 5px; text-decoration: none; padding: 10px; background: var(--portal-panel); border: 1px solid var(--portal-border); border-radius: 10px; overflow-wrap: anywhere; }
+.pipeline-card:hover { border-color: var(--portal-teal); background: var(--portal-soft); }
+.pipeline-card-top { display: flex; align-items: center; justify-content: space-between; color: var(--portal-muted); }
+.pipeline-monogram { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 7px; background: var(--portal-soft); color: var(--portal-ink); font-size: .72rem; font-weight: 750; }
+.pipeline-card strong { font-size: .89rem; line-height: 1.25; }
+.pipeline-card-next { color: var(--portal-muted); font-size: .78rem; }
+.pipeline-card-next--urgent { color: var(--workspace-copper); font-weight: 700; }
 .pipeline-empty, .pipeline-content { padding: 18px; margin-block: 14px; }
 .pipeline-empty .portal-button { margin-top: 10px; }
 .pipeline-content h2 { font-size: 1.25rem; margin-bottom: 12px; }
@@ -25,7 +34,5 @@
 .workspace-listings li + li { border-top: 1px solid var(--portal-border); }
 .workspace-reactions { display: flex; gap: 5px; flex-wrap: wrap; text-transform: capitalize; }
 @media (max-width: 640px) {
-  .pipeline-board { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
-  .pipeline-lane:not(:has(li)) { display: none; }
-  .pipeline-chrome { flex-wrap: wrap; }
+  .pipeline-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
 }

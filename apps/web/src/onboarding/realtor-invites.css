@@ -1,5 +1,3 @@
-.realtor-invites-header { justify-content: space-between; }
-.realtor-invites-header > a:not(.portal-brand) { font-size: .89rem; text-underline-offset: 3px; }
 .realtor-invites-main { max-width: 1100px; margin-inline: auto; padding: 32px 24px 48px; }
 .realtor-invites-intro h1 { margin-bottom: 7px; }
 .realtor-invites-intro p { font-size: .98rem; }
@@ -35,5 +33,4 @@
   .realtor-invites-main { padding: 21px 14px 36px; }
   .realtor-invites-grid { grid-template-columns: 1fr; gap: 15px; }
   .realtor-invites-panel { padding: 16px; }
-  .realtor-invites-header { display: flex; flex-wrap: wrap; }
 }
