@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Wordmark } from '../Brand';
 
 export function PortalBrand({ to }: { to: string }) {
   return <Link className="portal-brand" to={to} aria-label="TurnNorth portal">
-    <span className="portal-compass" aria-hidden="true" /> TurnNorth
+    <Wordmark />
   </Link>;
 }
 

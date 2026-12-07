@@ -20,6 +20,7 @@ TurnNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 ## Marketing, sign-in, and portal entry
 
+- The supplied [TurnNorth wordmark](apps/web/src/assets/brand/turnnorth-wordmark.webp) is shared by the marketing, sign-in, and portal headers. Forest green `#14362c` is used for the portal sidebar, primary controls, and lettering on light surfaces. The sidebar wordmark uses warm ivory.
 - The React marketing site serves `/`. Its homepage hero uses the fireplace living room, the Buyer section uses the people-at-home photo, and the sign-in panel uses the sunlit nook. Optimized production WebP files are in [the web photo assets](apps/web/src/assets/photos/README.md). The supplied originals are in the local `apps/web/public/hero-images` folder.
 - Google sign-in starts at `/login`, `/login/buyer`, or `/login/realtor` and returns through `/auth/callback`. Explicit Buyer or Realtor sign-in lands in that portal. An existing verified Google account can add the other role by signing in through that portal. Its existing access and Household data are preserved. General sign-in sends dual-role users to `/account` to choose a portal. Use **Account** to switch between roles or sign out.
 - The signed-in landing pages are `/buyer/home` and `/realtor/today`. The [dev walkthrough](https://d3291i4f4cvj53.cloudfront.net/preview) shows the original mockup-based experiences with fictional data, including sample documents, tours, attention items, and pipeline. The signed-in Realtor Today shows the Realtor’s live queue.
