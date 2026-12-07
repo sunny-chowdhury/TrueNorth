@@ -15,7 +15,7 @@ TurnNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 | Environment | What is available |
 | --- | --- |
-| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, scheduled tour follow-up, the first Deal workflow, and Deal deadlines on Today. The live API reports commit `85bcedc`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47723273154) |
+| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, scheduled tour follow-up, the first Deal workflow, and Deal deadlines on Today. The live API reports commit `01f37f4`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47724562608) |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
