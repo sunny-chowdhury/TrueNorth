@@ -3,7 +3,7 @@ import { DynamoDBDocumentClient, TransactWriteCommand, type TransactWriteCommand
 import {
   checkGate, DEFAULT_TEMPLATE, keys, nextTransition, stageOrder,
   type HouseholdReadiness, type JourneyFacts, type ReadinessAction, type StageKey,
-} from '@truenorth/shared';
+} from '@turnnorth/shared';
 import { ConflictError } from '../utils/errors';
 import { createHouseholdAccess } from './householdAccess';
 

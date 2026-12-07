@@ -105,15 +105,15 @@ async function api(path, token, body) {
   if (response.ok) return response.json();
   const info = await response.json().catch(() => null);
   const messages = {
-    SIGNIN_INCOMPLETE: 'Open TrueNorth Realtor sign-in to set up your profile first.',
-    ROLE_NOT_HELD: 'This Google account does not have the TrueNorth Realtor role.',
-    ACCOUNT_INACTIVE: 'This TrueNorth account is inactive.',
+    SIGNIN_INCOMPLETE: 'Open TurnNorth Realtor sign-in to set up your profile first.',
+    ROLE_NOT_HELD: 'This Google account does not have the TurnNorth Realtor role.',
+    ACCOUNT_INACTIVE: 'This TurnNorth account is inactive.',
     NOT_FOUND: 'The Buyer is no longer available. Reopen the extension to refresh the list.',
     CONFLICT: 'This property is already in the selected Buyer’s feed.',
     VALIDATION_ERROR: 'Review the Zillow URL, property ID, and property details.',
   };
   const code = info?.error?.code;
-  throw new RequestError(Object.hasOwn(messages, code) ? messages[code] : 'TrueNorth could not complete the request. Try again.', response.status);
+  throw new RequestError(Object.hasOwn(messages, code) ? messages[code] : 'TurnNorth could not complete the request. Try again.', response.status);
 }
 
 async function loadSession() {

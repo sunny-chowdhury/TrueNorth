@@ -91,7 +91,7 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
     return response.json() as Promise<T>;
   }, [accessToken]);
 
-  useEffect(() => { document.title = 'Buyer invitations | TrueNorth'; }, []);
+  useEffect(() => { document.title = 'Buyer invitations | TurnNorth'; }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -173,7 +173,7 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
   }
 
   const draftEmail = result
-    ? `mailto:${encodeURIComponent(result.invite.email).replace(/%40/g, '@')}?subject=${encodeURIComponent('Your TrueNorth invitation')}&body=${encodeURIComponent(`Hi${result.invite.buyerName ? ` ${result.invite.buyerName}` : ''},\n\nHere’s your link to join me on TrueNorth:\n${result.inviteUrl}\n\nOpen the link and sign in with your Google account to get started.`)}`
+    ? `mailto:${encodeURIComponent(result.invite.email).replace(/%40/g, '@')}?subject=${encodeURIComponent('Your TurnNorth invitation')}&body=${encodeURIComponent(`Hi${result.invite.buyerName ? ` ${result.invite.buyerName}` : ''},\n\nHere’s your link to join me on TurnNorth:\n${result.inviteUrl}\n\nOpen the link and sign in with your Google account to get started.`)}`
     : undefined;
 
   return <div className="portal realtor-invites">
@@ -185,7 +185,7 @@ export function RealtorInvites({ accessToken }: { accessToken: string }) {
     <main className="realtor-invites-main" id="invitations-main">
       <div className="portal-intro realtor-invites-intro">
         <h1>Buyer invitations</h1>
-        <p>Invite a buyer to your TrueNorth workspace. They’ll sign in and tell you what they’re looking for.</p>
+        <p>Invite a buyer to your TurnNorth workspace. They’ll sign in and tell you what they’re looking for.</p>
       </div>
       {formError && <p className="realtor-invites-alert" role="alert">{formError}</p>}
       <div className="realtor-invites-grid">

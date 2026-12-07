@@ -1,5 +1,5 @@
 import { Router, type NextFunction, type Response } from 'express';
-import { ReadinessAction } from '@truenorth/shared';
+import { ReadinessAction } from '@turnnorth/shared';
 import { z } from 'zod';
 import { requireRole, webClientOnly, type AuthedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';

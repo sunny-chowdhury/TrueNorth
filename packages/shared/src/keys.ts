@@ -71,6 +71,10 @@ export const keys = {
   stageEvent: (householdId: string, ts: string): Key => ({ PK: `HH#${householdId}`, SK: `STAGEEV#${ts}` }),
   task: (householdId: string, stage: string, taskId: string): Key => ({ PK: `HH#${householdId}`, SK: `TASK#${stage}#${taskId}` }),
   deal: (householdId: string, dealId: string): Key => ({ PK: `HH#${householdId}`, SK: `DEAL#${dealId}` }),
+  activeDeal: (householdId: string): Key => ({ PK: `HH#${householdId}`, SK: 'ACTIVE_DEAL' }),
+  dealEvent: (householdId: string, dealId: string, version: number): Key => ({
+    PK: `HH#${householdId}`, SK: `DEALEVENT#${dealId}#${pad(version)}`,
+  }),
   keyDate: (realtorId: string, date: string, dealId: string, kind: string): Key => ({
     PK: `REALTOR#${realtorId}`, SK: `KEYDATE#${date}#${dealId}#${kind}`,
   }),

@@ -6,7 +6,7 @@ import { PortalBrand } from './PortalChrome';
 export function PortalMessages({ accessToken, role }: { accessToken: string; role: 'BUYER' | 'REALTOR' }) {
   const home = role === 'BUYER' ? '/buyer/home' : '/realtor/today';
   const label = role === 'BUYER' ? 'Buyer Home' : 'Realtor Today';
-  useEffect(() => { document.title = 'Messages | TrueNorth'; }, []);
+  useEffect(() => { document.title = 'Messages | TurnNorth'; }, []);
   return <div className="portal portal-messages">
     <header className="buyer-chrome portal-messages-nav">
       <PortalBrand to={home} />

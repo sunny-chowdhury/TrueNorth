@@ -1,4 +1,4 @@
-import { BuyerOnboardingInput, InviteBuyerInput } from '@truenorth/shared';
+import { BuyerOnboardingInput, InviteBuyerInput } from '@turnnorth/shared';
 import { NextFunction, Request, Response, Router } from 'express';
 import { z } from 'zod';
 import { AuthedRequest, requireRole, webClientOnly } from '../middleware/auth';

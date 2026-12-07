@@ -1,4 +1,4 @@
-import { buyerConsentVersion } from '@truenorth/shared';
+import { buyerConsentVersion } from '@turnnorth/shared';
 import request from 'supertest';
 import { expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
@@ -33,7 +33,7 @@ function setup(sendInvite?: InviteMailer) {
     verify: async (bearer) => bearer === 'extension' ? { sub: 'realtor', scope: 'truenorth/extension' } : { sub: bearer },
     users: { findByCognitoSub: async (sub) => sub === 'realtor' ? realtor : sub === 'buyer' ? buyer : null,
       enablePortalRole: vi.fn(), createFromIdToken: async () => { throw new Error('No account provisioning'); } },
-    householdOnboarding: { repo, origin: 'https://truenorth.example.test', sendInvite },
+    householdOnboarding: { repo, origin: 'https://turnnorth.example.test', sendInvite },
   });
   return { client: request(app), repo };
 }
@@ -50,7 +50,7 @@ it('normalizes the Realtor invite request and shares the canonical URL even if d
   const sendInvite = vi.fn(async () => { throw new Error('SES unavailable'); });
   const { client, repo } = setup(sendInvite);
   const path = '/api/v1/households/invites';
-  const inviteUrl = `https://truenorth.example.test/invite/${token}`;
+  const inviteUrl = `https://turnnorth.example.test/invite/${token}`;
   await client.post(path).auth('buyer', { type: 'bearer' }).send({ email: invite.email }).expect(403);
   await client.post(path).auth('extension', { type: 'bearer' }).send({ email: invite.email }).expect(403);
   await client.post(path).set('Host', 'elsewhere.example.test').auth('realtor', { type: 'bearer' })

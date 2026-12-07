@@ -1,8 +1,8 @@
-# True North: Technical Specification
+# TurnNorth: Technical Specification
 
 **Version:** 0.2 (Draft, data model revised 2026-11-29; see §19 Decision Log)
 **Status:** For engineering review
-**Companion doc:** [[True North - Functional Spec]]
+**Companion doc:** [[TurnNorth - Functional Spec]]
 **Baseline:** Reuses the Sustain codebase (Express API in a container, Cognito + Google, DynamoDB single-table, React SPA, Terraform) so auth, pairing and infra patterns carry over. **Runtime: Amazon ECS on Fargate via ECS Express Mode** (decided 2026-11-29; Sustain's App Runner is closed to new customers and frozen). **No Lambda.**
 
 ---
@@ -569,7 +569,7 @@ Embedded provider iframe (CSP `frame-src` limited to provider domain) with a pos
 - **Single origin:** SPA and API share one domain; CloudFront routes `/api/*` to the Express-Mode ALB. No CORS for the web app.
 - **Login:** SPA runs Authorization Code + PKCE against Cognito Hosted UI (Google), then posts `code` + `codeVerifier` to `POST /auth/google`. The API exchanges the code using a **confidential** Cognito client (secret in Secrets Manager), sets the refresh token as `__Secure-tn_rt` (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`), and returns the access token and a verified user profile in the body.
 - **In memory only:** access token lives in a JS variable (never localStorage/sessionStorage). API calls send `Authorization: Bearer`; the `api` verifies it in middleware (jose + Cognito JWKS, reused from Sustain).
-- **Refresh:** `POST /auth/refresh` 60 s before expiry and when loading the account screen. CSRF defenses: `SameSite=Strict`, same-origin, required `X-Requested-With: truenorth` header, `Origin` check. Refresh token rotation on with a 30 s grace period; tabs use the Web Locks API where available to serialize refresh and logout requests.
+- **Refresh:** `POST /auth/refresh` 60 s before expiry and when loading the account screen. CSRF defenses: `SameSite=Strict`, same-origin, required `X-Requested-With: turnnorth` header (legacy web bundles use `truenorth`), `Origin` check. Refresh token rotation on with a 30 s grace period; tabs use the Web Locks API where available to serialize refresh and logout requests.
 - **Logout:** `POST /auth/logout` calls Cognito `RevokeToken` and clears the cookie; `BroadcastChannel` logs out all tabs.
 - **Extension** is unaffected (PKCE public client, 7.2).
 - **Residual risk:** XSS can still act *during* a live session but cannot exfiltrate a long-lived token. Mitigated by strict CSP (12).
@@ -686,7 +686,7 @@ Builders: Sunny + Claude. Approach: fork Sustain (auth, pairing, infra, middlewa
 | 2026-11-29 | **Cognito web client id/secret reach the API via Secrets Manager**, not plain env vars. | Breaks the Terraform cycle Cognito callback URL → CloudFront → API origin → Cognito client. |
 | 2026-11-29 | **CloudFront routes `/health` and `/api/*` to the API**; SPA fallback is a CloudFront Function (not 403/404 error pages). | End-to-end smoke test after deploy; API 404s stay JSON. |
 | 2026-11-29 | **Uploads bucket created with Object Lock enabled** (retention set per object under `signed/` later). | Object Lock can only be turned on at bucket creation (§8.2). |
-| 2026-11-29 | **Marketing and Google sign-in preview** at `/`, `/login`, `/login/buyer`, `/login/realtor`, and `/account`; Cognito ID tokens stay server-side. Reuse Sustain’s Google OAuth client in dev with a separate TrueNorth user pool. | Delivers a working public entry point and authenticated account confirmation before the portal routes ship. |
+| 2026-11-29 | **Marketing and Google sign-in preview** at `/`, `/login`, `/login/buyer`, `/login/realtor`, and `/account`; Cognito ID tokens stay server-side. Reuse Sustain’s Google OAuth client in dev with a separate TurnNorth user pool. | Delivers a working public entry point and authenticated account confirmation before the portal routes ship. |
 | 2026-11-29 | **Portal preview and early integrations.** Buyer Home and Realtor Today use the supplied landing-page designs. AWS dev also exposes a fictional walkthrough at `/preview`. Scoped REST text messages and a manual Zillow capture extension use persisted active pairings. | Enables a walkthrough while Household onboarding, live journey/attention state, full listing capture, and messaging extras are built. |
 | 2026-12-05 | **Buyer invite and setup.** A Realtor creates an email-bound 14-day link. Acceptance atomically creates membership, primary pairing and Get Started journey. The Buyer’s versioned acknowledgments and preferences advance the journey to Get Ready and enable scoped messaging and Zillow delivery. Existing pairings from the dev fixture remain usable. Use optional SES or copy the link for delivery. | Supports new Households without the dev seed script. |
 | 2026-12-06 | **Get Ready and tour requests.** The active primary Realtor records an externally signed agreement and pre-approval or a waiver. The journey write records both the transition and its reason atomically. Buyer reactions apply to sent listings and are individual. Tour requests are Household-scoped and the initial release supports one per listing with an in-app Realtor response. | Completes the listing-to-tour workflow using recorded confirmations. |

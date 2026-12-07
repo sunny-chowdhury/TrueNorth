@@ -55,7 +55,7 @@ function RealtorTodayPreview() {
   const [snoozed, setSnoozed] = useState<string[]>([]);
   const items = queue.filter(({ id }) => !snoozed.includes(id));
   const showPipeline = () => setDialog({ panel: 'Pipeline' });
-  useEffect(() => { document.title = 'Realtor Today | TrueNorth'; }, []);
+  useEffect(() => { document.title = 'Realtor Today | TurnNorth'; }, []);
 
   function toggleGroup(group: GroupId) {
     setExpanded((previous) => {

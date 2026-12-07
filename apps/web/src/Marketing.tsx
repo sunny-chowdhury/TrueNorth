@@ -43,7 +43,7 @@ export function PhotoSlot({ asset, position }: { asset: 'hero' | 'buyer' | 'sign
 
 export function Marketing() {
   const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => { document.title = 'TrueNorth — A clearer path home'; }, []);
+  useEffect(() => { document.title = 'TurnNorth — A clearer path home'; }, []);
 
   return (
     <div className="marketing">
@@ -86,7 +86,7 @@ export function Marketing() {
             </div>
           </div>
         </section>
-        <div className="preview-band"><div className="wrap"><span className="small-star" aria-hidden="true">✦</span><p>TrueNorth is in preview. {authEnabled ? 'Explore the product vision and try Google sign-in.' : 'Explore what’s coming for Realtors and buyers.'}</p></div></div>
+        <div className="preview-band"><div className="wrap"><span className="small-star" aria-hidden="true">✦</span><p>TurnNorth is in preview. {authEnabled ? 'Explore the product vision and try Google sign-in.' : 'Explore what’s coming for Realtors and buyers.'}</p></div></div>
         <section id="realtors" className="realtors section wrap" aria-labelledby="realtor-title">
           <div className="section-intro">
             <div><p className="eyebrow">For Realtors</p><h2 id="realtor-title">Know who needs you today.</h2></div>

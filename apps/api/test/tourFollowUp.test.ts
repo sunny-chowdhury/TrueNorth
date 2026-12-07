@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buyerConsentVersion } from '@truenorth/shared';
+import { buyerConsentVersion } from '@turnnorth/shared';
 import request from 'supertest';
 import { expect, it } from 'vitest';
 import { createApp } from '../src/app';

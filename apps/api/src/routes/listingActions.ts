@@ -1,4 +1,4 @@
-import { listingReactions, TOUR_FOLLOW_UP_TEXT_LIMIT, tourResponseStatuses } from '@truenorth/shared';
+import { listingReactions, TOUR_FOLLOW_UP_TEXT_LIMIT, tourResponseStatuses } from '@turnnorth/shared';
 import { Router, type NextFunction, type Response } from 'express';
 import { z } from 'zod';
 import { requireRole, webClientOnly, type AuthedRequest } from '../middleware/auth';

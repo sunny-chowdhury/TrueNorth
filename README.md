@@ -1,11 +1,11 @@
-# True North
+# TurnNorth
 
 A web portal where a Realtor and their home buyers work together **from search to close**. The buyer always sees where they are in the journey and what they will sign next; the Realtor always sees which of their 20–30 clients needs them today.
 
 - Project handoff: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md)
-- Functional spec: [`docs/specs/True North - Functional Spec.md`](docs/specs/True%20North%20-%20Functional%20Spec.md)
-- Technical spec (with decision log in §19): [`docs/specs/True North - Technical Spec.md`](docs/specs/True%20North%20-%20Technical%20Spec.md)
-- Screen designs: the "True North — Buyer Journey & Realtor Today" design canvas
+- Functional spec: [`docs/specs/TurnNorth - Functional Spec.md`](docs/specs/TurnNorth%20-%20Functional%20Spec.md)
+- Technical spec (with decision log in §19): [`docs/specs/TurnNorth - Technical Spec.md`](docs/specs/TurnNorth%20-%20Technical%20Spec.md)
+- Screen designs: the "TurnNorth — Buyer Journey & Realtor Today" design canvas
 
 ## Repository layout
 
@@ -33,14 +33,14 @@ Run the API locally:
 
 ```bash
 cp apps/api/.env.example apps/api/.env   # fill in Cognito + table names
-npm run dev --workspace=@truenorth/api
+npm run dev --workspace=@turnnorth/api
 curl localhost:4000/health
 ```
 
-Run the marketing and sign-in screens locally with `npm run dev --workspace=@truenorth/web`.
+Run the marketing and sign-in screens locally with `npm run dev --workspace=@turnnorth/web`.
 Vite serves them on `http://localhost:5173` and proxies `/api` to port 4000.
 Google sign-in requires the configured Cognito client and API environment described in
-[Deploying True North](docs/DEPLOY.md). The dev walkthrough at `/preview` uses sample data. Buyer Home and Realtor Today are role-protected outside the walkthrough.
+[Deploying TurnNorth](docs/DEPLOY.md). The dev walkthrough at `/preview` uses sample data. Buyer Home and Realtor Today are role-protected outside the walkthrough.
 Image filenames and placement are documented in [the photo placeholders](apps/web/src/assets/photos/README.md).
 
 ## Deploying

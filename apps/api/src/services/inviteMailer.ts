@@ -15,10 +15,10 @@ export function createSesInviteMailer(from: string, client = new SESv2Client({})
       FromEmailAddress: from,
       Destination: { ToAddresses: [to] },
       Content: { Simple: {
-        Subject: { Data: 'Your True North invitation', Charset: 'UTF-8' },
+        Subject: { Data: 'Your TurnNorth invitation', Charset: 'UTF-8' },
         Body: { Text: { Charset: 'UTF-8', Data: [
           buyerName ? `Hi ${buyerName},` : 'Hi,',
-          `${realtorName} invited you to True North. It's where you can share what you're looking for, see homes your Realtor sends, and stay in touch as you buy.`,
+          `${realtorName} invited you to TurnNorth. It's where you can share what you're looking for, see homes your Realtor sends, and stay in touch as you buy.`,
           `Open your invitation: ${inviteUrl}`,
           'Use this email address to sign in with Google. Your invitation link expires in 14 days.',
         ].join('\n\n') } },

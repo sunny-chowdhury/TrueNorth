@@ -12,7 +12,7 @@ export interface StageDoc {
   name: string;
   /** One plain-English line shown under the tracker. */
   explainer: string;
-  /** Present when the document must be signed in True North. */
+  /** Present when the document must be signed in TurnNorth. */
   docKind?: 'BUYER_AGREEMENT' | 'OTHER';
   /** Some documents only apply sometimes (e.g. lead-based paint for pre-1978 homes). */
   conditional?: string;
@@ -56,7 +56,7 @@ export const DEFAULT_TEMPLATE: JourneyTemplate = {
       summary: 'Set up your account and tell us what you are looking for.',
       youllSign: [
         { name: 'E-sign disclosure', explainer: 'Lets you sign documents electronically.' },
-        { name: 'Terms of use', explainer: 'How True North works and how your data is used.' },
+        { name: 'Terms of use', explainer: 'How TurnNorth works and how your data is used.' },
       ],
       youllProvide: [],
       tasks: [
@@ -129,7 +129,7 @@ export const DEFAULT_TEMPLATE: JourneyTemplate = {
     },
     {
       key: 'closing', label: 'Closing', order: 6,
-      summary: 'Final walkthrough and signing at title. True North tracks it for you.',
+      summary: 'Final walkthrough and signing at title. TurnNorth tracks it for you.',
       youllSign: [],
       youllProvide: [{ name: 'Closing disclosure reviewed', explainer: 'Your lender sends it at least 3 days before closing.' }],
       tasks: [

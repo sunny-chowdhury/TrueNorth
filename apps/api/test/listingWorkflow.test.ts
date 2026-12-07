@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { GetCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { buyerConsentVersion, keys } from '@truenorth/shared';
+import { buyerConsentVersion, keys } from '@turnnorth/shared';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';

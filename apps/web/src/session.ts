@@ -73,7 +73,7 @@ async function callSession(endpoint: string, data?: object) {
     method: 'POST',
     credentials: 'same-origin',
     referrerPolicy: 'origin',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'truenorth' },
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'turnnorth' },
     body: data ? JSON.stringify(data) : undefined,
   });
   if (response.status === 401) throw new SessionError('expired');

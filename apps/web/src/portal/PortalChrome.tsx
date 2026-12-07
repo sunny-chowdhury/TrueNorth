@@ -3,8 +3,8 @@ import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export function PortalBrand({ to }: { to: string }) {
-  return <Link className="portal-brand" to={to} aria-label="True North portal">
-    <span className="portal-compass" aria-hidden="true" /> True North
+  return <Link className="portal-brand" to={to} aria-label="TurnNorth portal">
+    <span className="portal-compass" aria-hidden="true" /> TurnNorth
   </Link>;
 }
 

@@ -3,7 +3,7 @@ import {
   DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand,
   type QueryCommandInput, type TransactWriteCommandInput,
 } from '@aws-sdk/lib-dynamodb';
-import { householdThreadId, keys, prefixes, type Key, type MessagePage, type MessageThread, type MessagingRole, type ThreadMessage, type ThreadParticipant } from '@truenorth/shared';
+import { householdThreadId, keys, prefixes, type Key, type MessagePage, type MessageThread, type MessagingRole, type ThreadMessage, type ThreadParticipant } from '@turnnorth/shared';
 import { decodeTime, ulid } from 'ulid';
 import { ConflictError, NotFoundError } from '../utils/errors';
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { listingHash, listingIdentity, normalizeStreet, sha256Hex, splitUnit, urlAlias } from '../src';
 
 describe('sha256Hex', () => {
-  it.each(['', 'abc', 'True North', '7342 E SAGUARO VISTA DR||85255', 'é unicode ✓', 'x'.repeat(1000)])(
+  it.each(['', 'abc', 'TurnNorth', '7342 E SAGUARO VISTA DR||85255', 'é unicode ✓', 'x'.repeat(1000)])(
     'matches node crypto for %j',
     (s) => {
       expect(sha256Hex(s)).toBe(createHash('sha256').update(s, 'utf8').digest('hex'));

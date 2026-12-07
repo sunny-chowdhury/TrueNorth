@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { PutCommand } from '@aws-sdk/lib-dynamodb';
-import { buyerConsentVersion, keys } from '@truenorth/shared';
+import { buyerConsentVersion, keys } from '@turnnorth/shared';
 import request from 'supertest';
 import { expect, it } from 'vitest';
 import { createApp } from '../src/app';
+import { createDynamoDealRepository } from '../src/repo/deals';
 import { createDynamoHouseholdOnboardingRepo } from '../src/repo/householdOnboarding';
 import { createDynamoHouseholdReadinessRepo } from '../src/repo/householdReadiness';
 import { createDynamoListingActionsRepo } from '../src/repo/listingActions';
@@ -31,6 +32,7 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   const api = request(createApp({
     users, verify: async (sub) => ({ sub }),
     realtorPipeline: createDynamoRealtorPipelineRepo(options), readiness: ready, listingActions,
+    deals: createDynamoDealRepository(options),
     messaging: createDynamoMessagingRepo({ mainTable: tableName, messagesTable: 'messages', client }),
   }));
   const agent = (test: request.Test, sub = realtor.cognitoSub) => test.auth(sub, { type: 'bearer' }).set('X-Active-Role', 'REALTOR');
@@ -98,6 +100,36 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   });
   await agent(api.patch(`/api/v1/realtor/tours/${householdId}/${item.listingId}`))
     .send({ status: 'declined', response: 'The home is no longer available.' }).expect(200);
+  await agent(api.get(today)).expect(200, { items: [] });
+
+  const nextDay = (days: number) => new Date(Date.now() + days * 86_400_000 - 25_200_000).toISOString().slice(0, 10);
+  const offers = workspace + '/deals';
+  const initial = { requestId: '00000000-0000-4000-8000-000000000001', propertyAddress: '100 Test Way, Tempe, AZ',
+    offerPrice: 450_000, dates: { offer_expiration: nextDay(1) } };
+  await agent(api.post(offers), outsider.cognitoSub).send(initial).expect(404);
+  const { body: created } = await agent(api.post(offers)).send(initial).expect(200);
+  expect(created).toMatchObject({ stage: 'make_offer', deal: { status: 'drafting', version: 1 } });
+  await agent(api.post(offers)).send(initial).expect(200, created);
+  await agent(api.get(today)).expect(200).expect(({ body }) => {
+    expect(body.items).toMatchObject([{ kind: 'deadline', householdId, deadlineKind: 'offer_expiration', dueOn: nextDay(1) }]);
+  });
+  const currentOffer = offers + '/' + created.deal.dealId;
+  await agent(api.patch(currentOffer)).send({ version: 1, status: 'submitted' }).expect(200);
+  await agent(api.patch(currentOffer)).send({ version: 1, status: 'accepted' }).expect(409);
+  await agent(api.patch(currentOffer)).send({ version: 2, status: 'accepted',
+    dates: { inspection: nextDay(2), financing: nextDay(10), closing: nextDay(28) } }).expect(200).expect(({ body }) => {
+    expect(body).toMatchObject({ stage: 'under_contract', deal: { status: 'accepted', version: 3 } });
+  });
+  await api.get(`/api/v1/buyer/households/${householdId}/deals`).auth(buyer.cognitoSub, { type: 'bearer' }).expect(200).expect(({ body }) => {
+    expect(body).toMatchObject({ stage: 'under_contract', activeDeal: { status: 'accepted', offerPrice: 450_000 } });
+  });
+  await agent(api.get(today)).expect(200).expect(({ body }) => {
+    expect(body.items).toMatchObject([{ kind: 'deadline', deadlineKind: 'inspection', dueOn: nextDay(2) }]);
+    expect(body.items).toHaveLength(1);
+  });
+  await agent(api.patch(currentOffer)).send({ version: 3, status: 'cancelled' }).expect(200).expect(({ body }) => {
+    expect(body.stage).toBe('search_tour');
+  });
   await agent(api.get(today)).expect(200, { items: [] });
 
 });

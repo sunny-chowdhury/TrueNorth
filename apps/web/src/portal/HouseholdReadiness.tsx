@@ -95,7 +95,7 @@ export function BuyerReadinessPanel({ readiness, failed }: { readiness?: Househo
 const recordCopy = {
   record_agreement: {
     label: 'Record signed agreement', title: 'Record a signed agreement?',
-    detail: 'Confirm that the Buyer Agency Agreement was signed outside TrueNorth. Your buyer will see this step marked complete.',
+    detail: 'Confirm that the Buyer Agency Agreement was signed outside TurnNorth. Your buyer will see this step marked complete.',
   },
   record_preapproval: {
     label: 'Record pre-approval', title: 'Record pre-approval or proof of funds?',
@@ -158,7 +158,7 @@ export function RealtorReadiness({ accessToken, householdId, onRecorded }: {
         <p role="status">{readiness.tourAllowed
           ? 'This buyer can request tours.'
           : readiness.canRecord
-            ? 'Once both steps are complete, TrueNorth moves the buyer to Search & Tour.'
+            ? 'Once both steps are complete, TurnNorth moves the buyer to Search & Tour.'
             : 'This checklist is read-only until the buyer finishes setup and the journey is active.'}</p>
         {readiness.canRecord && <div className="readiness-actions">
           {!readiness.buyerAgreement &&

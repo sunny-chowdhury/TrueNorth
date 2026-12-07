@@ -1,6 +1,6 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { keys, sha256Hex, UserRole } from '@truenorth/shared';
+import { keys, sha256Hex, UserRole } from '@turnnorth/shared';
 
 export interface UserRecord {
   userId: string;

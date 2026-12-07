@@ -80,8 +80,8 @@ jobs:
           VITE_GOOGLE_SIGN_IN_ENABLED: ${{ steps.out.outputs.google_sign_in_enabled }}
         run: |
           npm ci
-          npm run build --workspace=@truenorth/shared
-          npm run build --workspace=@truenorth/web
+          npm run build --workspace=@turnnorth/shared
+          npm run build --workspace=@turnnorth/web
 
       - name: Build configured Chrome prototype
         if: steps.out.outputs.cognito_extension_client_id != ''
@@ -89,12 +89,12 @@ jobs:
           EXTENSION_API_ORIGIN: ${{ steps.out.outputs.app_url }}
           EXTENSION_COGNITO_DOMAIN: ${{ steps.out.outputs.cognito_domain }}
           EXTENSION_COGNITO_CLIENT_ID: ${{ steps.out.outputs.cognito_extension_client_id }}
-        run: npm run build --workspace=@truenorth/extension
+        run: npm run build --workspace=@turnnorth/extension
 
       - uses: actions/upload-artifact@v4
         if: steps.out.outputs.cognito_extension_client_id != ''
         with:
-          name: truenorth-chrome-${{ inputs.environment }}
+          name: turnnorth-chrome-${{ inputs.environment }}
           path: apps/extension/dist
           if-no-files-found: error
 
@@ -103,7 +103,7 @@ jobs:
         if: steps.web.outputs.present != 'true'
         run: |
           mkdir -p apps/web/dist/assets
-          echo '<!doctype html><title>True North</title><h1>True North</h1><p>API: <a href="/health">/health</a></p>' > apps/web/dist/index.html
+          echo '<!doctype html><title>TurnNorth</title><h1>TurnNorth</h1><p>API: <a href="/health">/health</a></p>' > apps/web/dist/index.html
 
       - name: Publish SPA
         run: |

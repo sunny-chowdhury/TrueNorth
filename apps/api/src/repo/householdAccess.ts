@@ -1,5 +1,5 @@
 import { GetCommand, QueryCommand, type QueryCommandInput, type DynamoDBDocumentClient, type TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
-import { keys, type Key } from '@truenorth/shared';
+import { keys, type Key } from '@turnnorth/shared';
 import { NotFoundError } from '../utils/errors';
 
 export type HouseholdAccessCheck = NonNullable<TransactWriteCommandInput['TransactItems']>[number];

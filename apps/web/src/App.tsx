@@ -16,7 +16,7 @@ const messages = {
   expired: 'Your sign-in session expired. Please try again.',
   cancelled: 'Sign-in was canceled. You can try again whenever you’re ready.',
   unavailable: 'We couldn’t sign you in. Please try again in a moment.',
-  portalAccess: 'We couldn’t open this workspace for your Google account. Check the account you’re using or contact TrueNorth for help.',
+  portalAccess: 'We couldn’t open this workspace for your Google account. Check the account you’re using or contact TurnNorth for help.',
   inactive: 'This account is inactive. Contact the person who invited you for help.',
 };
 
@@ -29,7 +29,7 @@ const previewEnabled = import.meta.env.DEV || import.meta.env.VITE_APP_ENV === '
 function Walkthrough() {
   return <>
     <nav className="portal-walkthrough" aria-label="Portal walkthrough">
-      <strong>TrueNorth walkthrough</strong>
+      <strong>TurnNorth walkthrough</strong>
       <NavLink to="/preview/buyer">Buyer Home</NavLink>
       <NavLink to="/preview/realtor">Realtor Today</NavLink>
       <Link to="/">Marketing site</Link>
@@ -49,12 +49,12 @@ function GoogleMark() {
 }
 
 function AuthLayout({ children, title }: { children: ReactNode; title: string }) {
-  useEffect(() => { document.title = `${title} | TrueNorth`; }, [title]);
+  useEffect(() => { document.title = `${title} | TurnNorth`; }, [title]);
   return <main className="auth-layout">
     <div className="auth-main">
       <header className="auth-header"><Brand /></header>
       <div className="auth-center">{children}</div>
-      <footer className="auth-footer"><Link to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to TrueNorth</Link></footer>
+      <footer className="auth-footer"><Link to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to TurnNorth</Link></footer>
     </div>
     <aside className="auth-visual">
       <PhotoSlot asset="signin" position="Sign-in" />
@@ -66,7 +66,7 @@ function AuthLayout({ children, title }: { children: ReactNode; title: string })
 function SignIn({ intent }: { intent?: Intent }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const heading = intent === 'buyer' ? 'Buyer sign-in' : intent === 'realtor' ? 'Realtor sign-in' : 'Sign in to TrueNorth';
+  const heading = intent === 'buyer' ? 'Buyer sign-in' : intent === 'realtor' ? 'Realtor sign-in' : 'Sign in to TurnNorth';
   async function continueWithGoogle() {
     setBusy(true);
     setFailed(false);
@@ -74,7 +74,7 @@ function SignIn({ intent }: { intent?: Intent }) {
     catch { setFailed(true); setBusy(false); }
   }
   return <AuthLayout title={heading}>
-    <p className="eyebrow">TrueNorth preview</p>
+    <p className="eyebrow">TurnNorth preview</p>
     <h1>{heading}</h1>
     <p className="auth-description">{intent === 'realtor' ? 'Continue with Google to open your Realtor workspace. You can use the same Google account if you already signed in as a buyer.' : 'Continue with Google to sign in or create a preview account.'}</p>
     <button type="button" className="button google-button" disabled={!authEnabled || busy} onClick={continueWithGoogle}>
@@ -110,7 +110,7 @@ function Callback({ onSignIn }: { onSignIn: (session: Session) => void }) {
   }, [location.search, navigate, onSignIn]);
   return <AuthLayout title={error ? 'Sign-in help' : 'Signing you in'}>
     {error ? <><h1>{error.reason === 'cancelled' ? 'Sign-in canceled' : 'Try signing in again'}</h1><p className="auth-description" role="alert">{messages[error.reason]}</p><Link className="button button-primary" to={error.returnPath ?? "/login"} replace>{error.returnPath?.startsWith("/invite/") ? "Back to invitation" : "Back to sign in"}</Link></>
-      : <div role="status"><LoaderCircle className="spinner" size={29} aria-hidden="true" /><h1>Signing you in…</h1><p className="auth-description">We’re connecting your Google account to TrueNorth.</p></div>}
+      : <div role="status"><LoaderCircle className="spinner" size={29} aria-hidden="true" /><h1>Signing you in…</h1><p className="auth-description">We’re connecting your Google account to TurnNorth.</p></div>}
   </AuthLayout>;
 }
 
@@ -228,6 +228,6 @@ export function App() {
       <Route path="/realtor/invites" element={<PortalAccess intent="realtor">{({ accessToken }) => <RealtorInvites accessToken={accessToken} />}</PortalAccess>} />
       <Route path="/realtor/messages" element={<PortalAccess intent="realtor">{({ accessToken }) => <PortalMessages accessToken={accessToken} role="REALTOR" />}</PortalAccess>} />
     </Route>
-    <Route path="*" element={<AuthLayout title="Page not found"><h1>Page not found</h1><p className="auth-description">Check the link or return to TrueNorth.</p><Link className="button button-primary" to="/">TrueNorth home</Link></AuthLayout>} />
+    <Route path="*" element={<AuthLayout title="Page not found"><h1>Page not found</h1><p className="auth-description">Check the link or return to TurnNorth.</p><Link className="button button-primary" to="/">TurnNorth home</Link></AuthLayout>} />
   </Routes>;
 }

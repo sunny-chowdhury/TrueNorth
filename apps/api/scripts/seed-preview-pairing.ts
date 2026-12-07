@@ -1,6 +1,6 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
-import { keys, prefixes, PRIMARY_REALTOR_PERMISSIONS, sha256Hex } from '@truenorth/shared';
+import { keys, prefixes, PRIMARY_REALTOR_PERMISSIONS, sha256Hex } from '@turnnorth/shared';
 
 const tableName = 'truenorth-dev-main';
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: process.env.AWS_REGION ?? 'us-east-1' }));

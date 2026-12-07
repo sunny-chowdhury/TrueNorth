@@ -3,13 +3,15 @@ import cookieParser from 'cookie-parser';
 import express, { Router } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import { DEFAULT_TEMPLATE } from '@truenorth/shared';
+import { DEFAULT_TEMPLATE } from '@turnnorth/shared';
 import { authSessionRouter, AuthSessionDependencies } from './authSession';
 import { authenticate, AuthedRequest, TokenVerifier, webClientOnly } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFoundHandler';
 import { UserRepo } from './repo/users';
 import type { RealtorPipelineRepo } from './repo/realtorPipeline';
+import type { DealRepo } from './repo/deals';
+import { createDealRouter } from './routes/deals';
 import { createRealtorTodayRouter } from './routes/realtorToday';
 import { createRealtorPipelineRouter } from './routes/realtorPipeline';
 import type { ListingActionsRepo } from './repo/listingActions';
@@ -36,6 +38,7 @@ export interface AppDeps {
   readiness?: HouseholdReadinessRepo;
   listingActions?: ListingActionsRepo;
   realtorPipeline?: RealtorPipelineRepo;
+  deals?: DealRepo;
 }
 
 export function createApp(deps: AppDeps) {
@@ -72,9 +75,10 @@ export function createApp(deps: AppDeps) {
   if (deps.householdOnboarding) v1.use(householdOnboardingRoutes(deps.householdOnboarding));
   if (deps.messaging) v1.use('/threads', messagingRouter(deps.messaging));
   if (deps.realtorPipeline && deps.listingActions) {
-    v1.use(createRealtorTodayRouter({ pipeline: deps.realtorPipeline, listingActions: deps.listingActions, messaging: deps.messaging }));
+    v1.use(createRealtorTodayRouter({ pipeline: deps.realtorPipeline, listingActions: deps.listingActions, messaging: deps.messaging, deals: deps.deals }));
   }
   if (deps.realtorPipeline) v1.use(createRealtorPipelineRouter(deps.realtorPipeline));
+  if (deps.deals) v1.use(createDealRouter(deps.deals));
   if (deps.listingActions) v1.use(createListingActionsRouter(deps.listingActions));
   if (deps.readiness) v1.use(createHouseholdReadinessRouter(deps.readiness));
   if (deps.zillowFeed) v1.use(createZillowFeedRouter(deps.zillowFeed));

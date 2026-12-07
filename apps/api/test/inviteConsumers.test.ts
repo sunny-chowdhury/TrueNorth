@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buyerConsentVersion } from '@truenorth/shared';
+import { buyerConsentVersion } from '@turnnorth/shared';
 import { expect, it } from 'vitest';
 import { createDynamoHouseholdOnboardingRepo } from '../src/repo/householdOnboarding';
 import { createDynamoMessagingRepo } from '../src/repo/messaging';

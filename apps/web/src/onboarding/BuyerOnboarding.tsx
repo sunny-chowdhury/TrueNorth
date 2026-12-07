@@ -29,7 +29,7 @@ async function request<T>(path: string, signal?: AbortSignal, session?: Session,
 }
 
 function SetupPage({ title, children }: { title: string; children: ReactNode }) {
-  useEffect(() => { document.title = title + ' | TrueNorth'; }, [title]);
+  useEffect(() => { document.title = title + ' | TurnNorth'; }, [title]);
   return <div className="portal buyer-setup">
     <header className="buyer-chrome"><PortalBrand to="/" /></header>
     <main className="portal-panel setup-card">
@@ -95,7 +95,7 @@ export function BuyerInvitation({ token, session, onSession }: {
 
   if (invite?.status === 'expired' || ['INVITE_INVALID', 'INVITE_EXPIRED', 'INVITE_REVOKED', 'INVITE_NOT_FOUND'].includes(error)) {
     return <SetupPage title="This invitation is no longer available">
-      <p>Ask your Realtor to send you a new link.</p><Link to="/" className="portal-button">Back to TrueNorth</Link>
+      <p>Ask your Realtor to send you a new link.</p><Link to="/" className="portal-button">Back to TurnNorth</Link>
     </SetupPage>;
   }
 
@@ -103,13 +103,13 @@ export function BuyerInvitation({ token, session, onSession }: {
   const mismatch = error === 'INVITE_EMAIL_MISMATCH';
   const alreadyPaired = error === 'BUYER_ALREADY_PAIRED';
   const acceptedByAnotherAccount = error === 'INVITE_ACCEPTED';
-  return <SetupPage title="You’re invited to TrueNorth">
+  return <SetupPage title="You’re invited to TurnNorth">
     {invite && <p>{invite.realtorName} invited you to set up your buyer workspace.</p>}
     {checking || (!invite && !error) ? <p role="status">Checking your invitation…</p> : null}
     {!checking && invite && <>
       {session && <p>Signed in as <strong>{session.user.email}</strong></p>}
       {mismatch && <p className="setup-error" role="alert">This Google account uses a different email address. Use the address that received the invitation.</p>}
-      {alreadyPaired && <p role="alert">You’re already connected to a Realtor in TrueNorth.</p>}
+      {alreadyPaired && <p role="alert">You’re already connected to a Realtor in TurnNorth.</p>}
       {acceptedByAnotherAccount && <p role="alert">This invitation has already been used. Ask your Realtor for help if you can’t open Buyer Home.</p>}
       {session && !canAccept && <p>Continue with Google using the invited email address to open Buyer access.</p>}
       {error && !mismatch && !alreadyPaired && !acceptedByAnotherAccount && <p className="setup-error" role="alert">We couldn’t continue. Please try again.</p>}
@@ -146,7 +146,7 @@ export function BuyerWorkspace({ session, setup, waiting, children }: {
   if (!result) return <SetupPage title="Opening your workspace"><p role="status">One moment…</p></SetupPage>;
   if (!result.household && !waiting) return <Navigate to="/buyer/waiting" replace />;
   if (!result.household) return <SetupPage title="Waiting for your invitation">
-    <p>Ask your Realtor for a TrueNorth invitation. Open the link they share with you to get started.</p>
+    <p>Ask your Realtor for a TurnNorth invitation. Open the link they share with you to get started.</p>
     <Link className="portal-button" to="/account">View your account</Link>
   </SetupPage>;
   if (result.household.onboardingRequired) {
@@ -203,11 +203,11 @@ function OnboardingForm({ session, household }: { session: Session; household: B
     <p>{household.realtorName} will use your preferences to find homes to share with you.</p>
     {step === 'consent' && <form onSubmit={(event) => { event.preventDefault(); setStep('preferences'); }}>
       <p className="portal-label">Step 1 of 2</p>
-      <h2 ref={stepHeading} tabIndex={-1}>How TrueNorth works</h2>
+      <h2 ref={stepHeading} tabIndex={-1}>How TurnNorth works</h2>
       <fieldset className="setup-checks">
         <legend className="setup-visually-hidden">Required acknowledgments</legend>
         <label><input type="checkbox" required checked={consents.terms} onChange={(e) => setConsents({ ...consents, terms: e.target.checked })} /> <span>I agree to use this workspace for my home search and messages with my Realtor.</span></label>
-        <label><input type="checkbox" required checked={consents.privacy} onChange={(e) => setConsents({ ...consents, privacy: e.target.checked })} /> <span>I understand that TrueNorth stores my account details and the information I enter to run my workspace.</span></label>
+        <label><input type="checkbox" required checked={consents.privacy} onChange={(e) => setConsents({ ...consents, privacy: e.target.checked })} /> <span>I understand that TurnNorth stores my account details and the information I enter to run my workspace.</span></label>
         <label><input type="checkbox" required checked={consents.dataSharing} onChange={(e) => setConsents({ ...consents, dataSharing: e.target.checked })} /> <span>I agree to share my search preferences with {household.realtorName}.</span></label>
       </fieldset>
       <button type="submit" className="portal-button portal-button--primary">Continue to home preferences</button>

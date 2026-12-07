@@ -4,6 +4,7 @@ import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-route
 import { DEFAULT_TEMPLATE, type StageKey } from '../../../../packages/shared/src/journey/template';
 import type { PipelineBuyer, RealtorBuyerWorkspace } from '../../../../packages/shared/src/realtorPipeline';
 import { Messaging } from '../messaging/Messaging';
+import { RealtorDealWorkspace } from './DealWorkflow';
 import { RealtorReadiness } from './HouseholdReadiness';
 import { RealtorTourRequests } from './ListingActions';
 import { PortalBrand } from './PortalChrome';
@@ -14,7 +15,7 @@ const lanes = [
   { key: 'paused', label: 'Paused' },
   { key: 'unassigned', label: 'Stage not set' },
 ] as const;
-const tabs = ['Overview', 'Homes', 'Documents', 'Messages'] as const;
+const tabs = ['Overview', 'Homes', 'Deal', 'Documents', 'Messages'] as const;
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const stageLabel = (stage: StageKey | null) => lanes.find(({ key }) => key === stage)?.label ?? 'Stage not set';
@@ -70,7 +71,7 @@ function LoadState({ error, retry, text }: { error: string; retry: () => void; t
 export function RealtorPipeline({ accessToken }: { accessToken: string }) {
   const { data, error, reload } = useRealtorData<{ buyers: PipelineBuyer[] }>(accessToken, '/pipeline');
   const [search, setSearch] = useState('');
-  useEffect(() => { document.title = 'Pipeline | TrueNorth'; }, []);
+  useEffect(() => { document.title = 'Pipeline | TurnNorth'; }, []);
   const visible = data?.buyers.filter((buyer) => buyer.displayName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   return <RealtorFrame>
     <div className="pipeline-heading">
@@ -119,7 +120,7 @@ function RealtorBuyerDetail({ accessToken, householdId }: { accessToken: string;
   const { data, setData, error, reload } = useRealtorData<{ buyer: RealtorBuyerWorkspace }>(accessToken, `/households/${encodeURIComponent(householdId)}`);
   const buyer = data?.buyer;
   const currentStage = buyer?.paused ? 'Paused' : stageLabel(buyer?.stage ?? null);
-  useEffect(() => { document.title = `${buyer?.displayName ?? 'Buyer workspace'} | TrueNorth`; }, [buyer?.displayName]);
+  useEffect(() => { document.title = `${buyer?.displayName ?? 'Buyer workspace'} | TurnNorth`; }, [buyer?.displayName]);
   return <RealtorFrame>
     <Link className="pipeline-back" to="/realtor/pipeline"><ArrowLeft size={17} aria-hidden="true" /> Pipeline</Link>
     {!buyer ? <LoadState error={error} retry={reload} text="Loading buyer workspace…" /> : <>
@@ -138,6 +139,8 @@ function RealtorBuyerDetail({ accessToken, householdId }: { accessToken: string;
         {(tab === 'Overview' || tab === 'Documents') && <RealtorReadiness accessToken={accessToken} householdId={householdId}
           onRecorded={(updated) => setData((current) => current && { buyer: { ...current.buyer, stage: updated.stage } })} />}
         {tab === 'Overview' && <BuyerPreferences preferences={buyer.preferences} />}
+        {tab === 'Deal' && <RealtorDealWorkspace accessToken={accessToken} householdId={householdId} paused={buyer.paused}
+          onStage={(stage) => setData((current) => current && { buyer: { ...current.buyer, stage } })} />}
         {tab === 'Homes' && <>
           <SentHomes listings={buyer.listings} />
           <RealtorTourRequests accessToken={accessToken} householdId={householdId} focusedListingId={params.get('tour') ?? undefined} />
@@ -166,7 +169,7 @@ function BuyerPreferences({ preferences }: { preferences: RealtorBuyerWorkspace[
 function SentHomes({ listings }: { listings: RealtorBuyerWorkspace['listings'] }) {
   return <section className="portal-panel pipeline-content">
     <h2>Homes sent to this buyer</h2>
-    {!listings.length ? <p className="portal-muted">Homes sent from the TrueNorth Chrome extension will appear here.</p> : <ul className="workspace-listings">
+    {!listings.length ? <p className="portal-muted">Homes sent from the TurnNorth Chrome extension will appear here.</p> : <ul className="workspace-listings">
       {listings.map(({ listing, reactions }) => <li key={listing.listingId}>
         <div><h3>Property {listing.propertyId}</h3><p className="portal-muted">
           {listing.beds} bd · {listing.baths} ba · {listing.sqft.toLocaleString()} sqft · Sent {date.format(new Date(listing.sentAt))}

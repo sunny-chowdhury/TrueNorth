@@ -1,15 +1,15 @@
-# True North: Realtor & Home Buyer Portal. Functional Specification
+# TurnNorth: Realtor & Home Buyer Portal. Functional Specification
 
 **Version:** 0.3 (Draft, 2026-11-29: households, MVP scope, journey/pipeline/ranking/matching)
 **Status:** For product validation
-**Companion doc:** [[True North - Technical Spec]]
+**Companion doc:** [[TurnNorth - Technical Spec]]
 **Lineage:** Auth, role model and pairing model are intentionally the same as Sustain (Athlete→Buyer, Coach→Realtor, Care Team→Firm Agent, Admin→Admin).
 
 ---
 
 ## 1. Purpose
 
-True North is a web portal where a **Realtor** and their **Home Buyer** work together in one place, **from search to close**. The Buyer always sees where they are in the buying process and what comes next; the Realtor always sees which of their clients needs them today. The Realtor curates homes and sends documents; the Buyer reviews homes, states what they want, signs documents, and talks to their Realtor. Over time the product learns what each Buyer responds to (4D) and which Realtor is strongest for which search (4E).
+TurnNorth is a web portal where a **Realtor** and their **Home Buyer** work together in one place, **from search to close**. The Buyer always sees where they are in the buying process and what comes next; the Realtor always sees which of their clients needs them today. The Realtor curates homes and sends documents; the Buyer reviews homes, states what they want, signs documents, and talks to their Realtor. Over time the product learns what each Buyer responds to (4D) and which Realtor is strongest for which search (4E).
 
 ### 1.1 Buyer-facing capabilities (the four pillars)
 
@@ -20,7 +20,7 @@ True North is a web portal where a **Realtor** and their **Home Buyer** work tog
 
 ### 1.2 Non-goals (MVP)
 - Not an MLS/IDX search engine. Buyers do not freely browse listings; the Realtor curates.
-- No mortgage origination, no submitting offers to listing agents, and no running escrow/closing. True North **tracks** the journey through close (stages, Deals, key dates) and collects signatures, but the transaction itself happens with the listing agent, lender and title company.
+- No mortgage origination, no submitting offers to listing agents, and no running escrow/closing. TurnNorth **tracks** the journey through close (stages, Deals, key dates) and collects signatures, but the transaction itself happens with the listing agent, lender and title company.
 - No native mobile apps (responsive web only; PWA later).
 - No marketplace/finder for matching buyers to realtors (mirrors Sustain "Phase 2+" finder).
 
@@ -33,7 +33,7 @@ True North is a web portal where a **Realtor** and their **Home Buyer** work tog
 | **Buyer** | Athlete | Person (or couple) looking to buy a home. Owns their preferences, signs documents, chats. |
 | **Realtor** | Coach | Licensed agent. Primary coordinator and billing owner. Curates listings, sends documents, manages buyers. |
 | **Firm Agent** | Care Team Member | Another agent/staff at the Realtor's firm (co-agent, transaction coordinator, assistant). Scoped access to a buyer. Post-MVP UI, but modeled from day one. |
-| **Admin** | Admin | True North staff: users, pairings, firms, billing, audit, global templates. |
+| **Admin** | Admin | TurnNorth staff: users, pairings, firms, billing, audit, global templates. |
 
 ### 2.1 Cardinality rules
 - **MVP: 1 Buyer ↔ 1 active Realtor.** A Realtor has many Buyers (1:N).
@@ -122,7 +122,7 @@ Buyer opens **Messages** → 1:1 thread with Realtor. Text, attachments, listing
 
 ## 4A. Experience Principles
 
-True North is only as successful as it is usable. Every screen is judged against these:
+TurnNorth is only as successful as it is usable. Every screen is judged against these:
 
 1. **Always show where you are.** A Buyer never has to wonder what stage they're in, what's next, or what they'll be asked to sign. A Realtor never has to wonder which client needs them today.
 2. **One next action.** Every screen leads with a single primary action ("Sign your buyer agreement", "Reply to Maria"). Everything else is secondary.
@@ -146,7 +146,7 @@ Every Household is always in exactly one stage. Stages are a **Firm-configurable
 | 3 | **Search & Tour** | Feed, reactions, tours | – | – | Realtor starts an offer on a listing |
 | 4 | **Make an Offer** | Drafting, submitting, negotiating | Purchase contract, counteroffers / addenda, lead-based paint disclosure (pre-1978 homes) | Earnest money receipt | Offer accepted (→ 5) or not accepted (→ back to 3) |
 | 5 | **Under Contract** | Inspection, appraisal, financing, title | Seller disclosure acknowledgment, inspection notice / repair request (AZ: BINSR), HOA document acknowledgment | Inspection report, appraisal, loan approval | Contingencies cleared (or deal cancelled → back to 3) |
-| 6 | **Closing** | Final walkthrough, signing at title, funding | (Closing documents are signed at title/escrow, outside True North; tracked as checklist items) | Closing disclosure reviewed (checkbox) | Recording confirmed by Realtor |
+| 6 | **Closing** | Final walkthrough, signing at title, funding | (Closing documents are signed at title/escrow, outside TurnNorth; tracked as checklist items) | Closing disclosure reviewed (checkbox) | Recording confirmed by Realtor |
 | 7 | **Home!** | Keys, celebration, records | – | – | Terminal (vault stays available) |
 
 Plus two off-track states shown alongside the tracker, not as stages: **Paused** (Buyer took a break) and **Ended** (pairing ended).
@@ -155,7 +155,7 @@ Plus two off-track states shown alongside the tracker, not as stages: **Paused**
 
 Stages 4–6 happen against a specific home. A **Deal** links a Household to one listing and carries: offer status (drafting / submitted / countered / accepted / not accepted / withdrawn / cancelled / closed), offer price, and **key dates** (acceptance, inspection period end, appraisal deadline, financing deadline, close of escrow). A Household can have several Deals over time (lost offers, a cancelled contract); only one is "active." Losing a Deal moves the Household back to Search & Tour with the history kept and a supportive message ("This one didn't work out. Your Realtor is on it. Here's what's new.").
 
-True North **tracks** offers and contracts and collects signatures on them; it still does **not** submit offers to listing agents or run escrow (see 1.2).
+TurnNorth **tracks** offers and contracts and collects signatures on them; it still does **not** submit offers to listing agents or run escrow (see 1.2).
 
 ### 4B.3 The stage tracker (Buyer)
 
@@ -326,7 +326,7 @@ Matching needs real outcomes. That is why the MVP records stage changes, Deals a
 - **FR-DOC-10** Buyer can upload supporting docs (pre-approval, ID, proof of funds) to a **Buyer Uploads** folder and choose to share with Realtor (default: not shared until chosen).
 - **FR-DOC-11** Void/correct: Realtor can void an in-flight envelope; completed documents cannot be edited (a new envelope supersedes).
 - **FR-DOC-12** Legal: ESIGN Act / UETA consent capture, per-signer intent-to-sign, tamper-evident sealed PDF, retention ≥ 7 years (configurable per state/brokerage).
-- **FR-DOC-13** Provider strategy: MVP integrates a third-party e-signature provider behind an internal abstraction (see tech spec); the portal UI is branded True North and uses embedded signing.
+- **FR-DOC-13** Provider strategy: MVP integrates a third-party e-signature provider behind an internal abstraction (see tech spec); the portal UI is branded TurnNorth and uses embedded signing.
 
 ### 5.5 Preferences & Criteria (FR-PREF)
 - **FR-PREF-1** Wizard + editable profile, sections:
@@ -495,7 +495,7 @@ Data: Buyer can export their data (JSON + PDFs) and request deletion (subject to
 ## 10. Open Questions
 1. ~~Billing owner~~ **Resolved 2026-11-29:** Firm is always the billing owner; $50/seat/month.
 2. **E-sign build vs buy:** confirm using a provider (Dropbox Sign/DocuSign/Documenso) vs native implementation. Native is cheaper per envelope but carries legal/audit burden.
-3. **State-specific forms:** will True North supply them (e.g., via zipForm/brokerage forms) or just handle whatever PDFs Realtors upload?
+3. **State-specific forms:** will TurnNorth supply them (e.g., via zipForm/brokerage forms) or just handle whatever PDFs Realtors upload?
 4. **Listing data/legal:** scraping listing pages and re-displaying photos may violate site ToS/copyright/MLS rules. Is the position "Realtor-initiated, user-side capture of pages they are viewing, storing a link and minimal facts"? Needs counsel.
 5. **Buyer self-signup without invite:** allow, or invite-only?
 6. **Brokerage compliance:** are there brokerage record-retention rules (varies by state, often 3–7 years) that set our retention defaults?

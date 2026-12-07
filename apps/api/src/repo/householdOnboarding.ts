@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand, type QueryCommandOutput, type TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
-import { DEFAULT_TEMPLATE, keys, prefixes, PRIMARY_REALTOR_PERMISSIONS, sha256Hex, type BuyerHousehold, type BuyerInvitation, type BuyerOnboardingInput, type InvitationStatus, type InviteBuyerInput, type InvitedHousehold } from '@truenorth/shared';
+import { DEFAULT_TEMPLATE, keys, prefixes, PRIMARY_REALTOR_PERMISSIONS, sha256Hex, type BuyerHousehold, type BuyerInvitation, type BuyerOnboardingInput, type InvitationStatus, type InviteBuyerInput, type InvitedHousehold } from '@turnnorth/shared';
 import { AppError } from '../utils/errors';
 import type { UserRecord } from './users';
 

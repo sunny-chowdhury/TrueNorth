@@ -1,6 +1,6 @@
 import { DynamoDBClient, TransactionCanceledException } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, QueryCommand, type QueryCommandOutput, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
-import { keys, prefixes, sha256Hex, ZillowCapture, ZillowFeedEntry, ZillowFeedEntrySchema } from '@truenorth/shared';
+import { keys, prefixes, sha256Hex, ZillowCapture, ZillowFeedEntry, ZillowFeedEntrySchema } from '@turnnorth/shared';
 import { ConflictError, NotFoundError } from '../utils/errors';
 
 export interface ListingBuyer {

@@ -1,0 +1,18 @@
+.offer-panel { margin-block: 12px; padding: clamp(14px, 2vw, 22px); display: grid; align-content: start; gap: 10px; }
+.offer-panel h2 { font-size: 1.2rem; }
+.offer-panel > button { justify-self: start; }
+.offer-buyer { margin: 0; }
+.offer-summary { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.offer-status { display: inline-block; padding: 3px 7px; border-radius: 7px; background: #e5f0ee; color: #095e53; font-size: .82rem; font-weight: 650; }
+.offer-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 123px), 1fr)); gap: 8px; }
+.offer-dates div { border-left: 2px solid var(--portal-border); padding: 3px 7px; }
+.offer-dates dt { color: var(--portal-muted); font-size: .85rem; }
+.offer-dates dd { margin: 0; font-weight: 650; }
+.offer-history { list-style: none; margin: 6px 0 0; padding: 0; }
+.offer-history li { padding: 8px 0; border-top: 1px solid var(--portal-border); }
+.offer-form, .offer-form fieldset, .offer-form label { display: grid; gap: 8px; min-width: 0; }
+.offer-form fieldset { border: 0; margin: 0; padding: 0; }
+.offer-form label { font-weight: 600; }
+.offer-form input, .offer-form select { min-width: 0; width: 100%; font: inherit; color: var(--portal-navy); background: var(--portal-paper, #fff); border: 1px solid var(--portal-border); padding: 8px; border-radius: 6px; font-weight: 400; }
+.offer-date-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; }
+.offer-actions { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -1,21 +1,22 @@
-# TrueNorth project context
+# TurnNorth project context
 
 Last updated December 6, 2026
 
-TrueNorth is a workspace for Realtors and their buyers from search to close. Buyers can see where they are in the process, what they need to do next, and which homes their Realtor sent. Realtors can onboard a buyer, stay in touch, and move the Household through the next steps. The current demo follows that relationship from invitation through a confirmed tour.
+TurnNorth is a workspace for Realtors and their buyers from search to close. Buyers can see where they are in the process, what they need to do next, and which homes their Realtor sent. Realtors can onboard a buyer, stay in touch, and move the Household through the next steps. The current demo follows that relationship from invitation through a confirmed tour.
 
 ## Start here
 
-- The [functional spec](docs/specs/True%20North%20-%20Functional%20Spec.md) describes the personas, Buyer journey, Realtor Today, Pipeline, and demo scope. Start with §§4B, 5.9, and 6 for the Buyer portal.
-- The [technical spec](docs/specs/True%20North%20-%20Technical%20Spec.md) defines authentication, Household access, API and data contracts, and the M0–M6 plan. Keep its §19 decision log current when a decision changes.
+- The [functional spec](docs/specs/TurnNorth%20-%20Functional%20Spec.md) describes the personas, Buyer journey, Realtor Today, Pipeline, and demo scope. Start with §§4B, 5.9, and 6 for the Buyer portal.
+- The [technical spec](docs/specs/TurnNorth%20-%20Technical%20Spec.md) defines authentication, Household access, API and data contracts, and the M0–M6 plan. Keep its §19 decision log current when a decision changes.
 - The [deployment guide](docs/DEPLOY.md) covers AWS, GitHub Actions, Cognito, and optional SES delivery. [CLAUDE.md](CLAUDE.md) describes repository conventions.
-- The sibling Sustain checkout at `../Sustain` is the reference for role-based sign-in, invitation UX, messaging, and AWS conventions. Its handoff is `../Sustain/PROJECT_CONTEXT.md`. TrueNorth uses separate Cognito, DynamoDB, and application resources.
+- The sibling Sustain checkout at `../Sustain` is the reference for role-based sign-in, invitation UX, messaging, and AWS conventions. Its handoff is `../Sustain/PROJECT_CONTEXT.md`. TurnNorth uses separate Cognito, DynamoDB, and application resources.
 
 ## Release status
 
 | Environment | What is available |
 | --- | --- |
 | [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, and scheduled tour follow-up. The live API reports commit `a8be78f`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47695810015) |
+| Current workspace | TurnNorth branding across the product and extension, first Deal workflow, real deadlines on Today, and a dev-only demo buyer seed. Pending rollout. |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
@@ -28,7 +29,7 @@ TrueNorth is a workspace for Realtors and their buyers from search to close. Buy
 ## Buyer invitations and Household setup
 
 1. From **Realtor Today → Invite a buyer**, enter the Buyer’s Google email and optionally their name. This can be your own email for a same-account walkthrough. In dev, use **Copy invite link** or **Open email draft**. Automatic email is disabled in dev and requires a verified SES sender. Links expire after 14 days. **Create new link** replaces the previous link.
-2. Open `/invite/:token`, sign in with the invited Google identity, and accept. TrueNorth matches the invited email to the account and creates the Household, Buyer membership, primary Realtor pairing, and initial **Get Started** journey in one transaction. The invite can be redeemed again by the same account without creating a duplicate Household.
+2. Open `/invite/:token`, sign in with the invited Google identity, and accept. TurnNorth matches the invited email to the account and creates the Household, Buyer membership, primary Realtor pairing, and initial **Get Started** journey in one transaction. The invite can be redeemed again by the same account without creating a duplicate Household.
 3. Complete `/buyer/onboarding`. The Buyer records three versioned workspace acknowledgments for use, data storage, and sharing preferences, then enters one or more areas and optional budget, bedroom, and bathroom preferences. Completion saves the acknowledgments and preferences, records stage history, and moves the Household to **Get Ready**. Buyers without a Household land at `/buyer/waiting`.
 4. In **Buyer invitations**, open **View preferences** on the accepted invite to see the Buyer’s choices. Access depends on completed setup, consent to share, and the active primary pairing. One Buyer Household per account is supported in this release.
 
@@ -70,6 +71,13 @@ Live on dev. The public walkthrough retains the sample pipeline summary.
 - A Realtor confirmation includes the date and time plus a reply. Both portals display the confirmed time in the viewer’s local time zone. Old text-only confirmations can have a time added from the Buyer workspace.
 - After the scheduled time, the Buyer can share feedback about the home. The Realtor can see it and record a private next step. The API applies Household and role checks to these actions and leaves the private note out of Buyer responses.
 
+## Brand, offers, and dev demo buyers
+
+- **TurnNorth** is the product name across the marketing site, Buyer and Realtor portals, invite emails, docs, and Chrome extension. The npm workspaces use `@turnnorth/*`. Existing AWS physical resource names, Cognito scopes, Chrome extension ID, and browser session identifiers retain their previous values for compatibility.
+- In **Pipeline → Buyer → Deal**, choose **Make an offer** once the Household reaches Search & Tour. Enter the address, optional amount, and key dates. The app advances the Household to Make an Offer when an offer starts and to Under Contract when it is accepted. A lost offer returns the Household to Search & Tour and stays in offer history. Signing takes place externally.
+- Today shows overdue and upcoming Deal dates within seven days. Each deadline links directly to that buyer’s Deal tab. Buyer Home shows active offer status and dates.
+- The dev-only `apps/api/scripts/seed-demo-buyers.ts --dev --apply <realtor-email>` seeder creates ten fictional, clearly labeled buyer Households for one existing Realtor. It includes sample readiness states, preferences, messages, listing reactions, tour requests and feedback, offers, and deadlines. Fixture identities use example.test addresses and do not have Google logins.
+
 ## Implementation map
 
 | Area | Code and behavior |
@@ -109,7 +117,7 @@ All paths below are relative to `/api/v1`.
 
 ## Next work
 
-1. Build the first Deal milestone with offer status, key dates, and deadline items in Realtor Today.
+1. Extend the Deal workflow with contract tasks, contingency tracking, and closing milestones.
 2. Add post-onboarding preference editing, Realtor-facing reaction summaries, and a richer listing model.
 3. Extend the Buyer journey after Search & Tour with persisted tasks and history, due dates, and Deal milestones.
 4. Add document storage and signing as a separate integration. Messaging attachments, event-driven notifications, and calendar integration remain follow-ups.

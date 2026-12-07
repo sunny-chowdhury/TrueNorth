@@ -38,7 +38,7 @@ function setup(existing: UserRecord | null = null) {
     },
   });
   const post = (route: string) => request(app).post(`/api/v1/auth/${route}`)
-    .set('Origin', origin).set('X-Requested-With', 'truenorth');
+    .set('Origin', origin).set('X-Requested-With', 'turnnorth');
   return { post, provider, verifyIdentity, createFromIdToken, enablePortalRole };
 }
 

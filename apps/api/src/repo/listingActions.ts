@@ -3,7 +3,7 @@ import { DynamoDBDocumentClient, TransactWriteCommand } from '@aws-sdk/lib-dynam
 import {
   checkGate, DEFAULT_TEMPLATE, keys, listingReactions, prefixes, ZillowFeedEntrySchema,
   type BuyerListingActionState, type Key, type ListingReaction, type StageKey, type TourGate, type TourRequest, type TourResponseStatus,
-} from '@truenorth/shared';
+} from '@turnnorth/shared';
 import { AppError, ConflictError, NotFoundError } from '../utils/errors';
 import { createHouseholdAccess, type HouseholdAccessCheck, type PrimaryPairing } from './householdAccess';
 

@@ -19,11 +19,11 @@ if (clientId && !/^[a-z0-9]+$/i.test(clientId)) throw new Error('Invalid public 
 const manifest = {
   manifest_version: 3,
   key: developmentKey,
-  name: 'TrueNorth for Realtors',
+  name: 'TurnNorth for Realtors',
   version: pkg.version,
-  description: 'Send a Zillow listing to a paired TrueNorth Buyer.',
+  description: 'Send a Zillow listing to a paired TurnNorth Buyer.',
   minimum_chrome_version: '116',
-  action: { default_title: 'Open TrueNorth listing capture' },
+  action: { default_title: 'Open TurnNorth listing capture' },
   background: { service_worker: 'background.js' },
   permissions: ['identity', 'storage'],
   // Chrome match patterns ignore ports. Runtime fetches use the exact configured API origin.

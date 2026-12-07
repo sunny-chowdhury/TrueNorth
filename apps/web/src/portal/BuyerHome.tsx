@@ -5,6 +5,7 @@ import { DEFAULT_TEMPLATE, type StageDef } from '../../../../packages/shared/src
 import type { ZillowFeedEntry } from '../../../../packages/shared/src/zillow';
 import type { BuyerHousehold } from '../../../../packages/shared/src/householdOnboarding';
 import { BuyerReadinessPanel, useBuyerReadiness } from './HouseholdReadiness';
+import { BuyerDealSummary } from './DealWorkflow';
 import { BuyerListingActions, useBuyerListingActions } from './ListingActions';
 import { PortalBrand, PortalDialog } from './PortalChrome';
 
@@ -91,7 +92,7 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
   const { readiness, failed: readinessFailed } = useBuyerReadiness(accessToken, household.householdId);
   const listingActions = useBuyerListingActions(accessToken, household.householdId);
   const journeyStage = readiness?.stage ?? household.stage;
-  useEffect(() => { document.title = 'Buyer Home | TrueNorth'; }, []);
+  useEffect(() => { document.title = 'Buyer Home | TurnNorth'; }, []);
   useEffect(() => {
     const controller = new AbortController();
     async function loadFeed() {
@@ -157,7 +158,8 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
             </article>)}
           </div>
         </section>
-        <aside className="buyer-sidebar" aria-label="Your Realtor and preferences">
+        <aside className="buyer-sidebar" aria-label="Your Realtor, offer, and preferences">
+          <BuyerDealSummary accessToken={accessToken} householdId={household.householdId} />
           <section className="portal-panel buyer-side-card buyer-realtor">
             <h2 className="portal-label">Your Realtor</h2>
             <p><strong>{household.realtorName}</strong></p>
@@ -188,7 +190,7 @@ export function BuyerHome() {
   const [sort, setSort] = useState<typeof sorts[number]>('Top picks');
   const [choices, setChoices] = useState<Partial<Record<HomeId, Reaction>>>({ saguaro: 'Love' });
   const [requestedTour, setRequestedTour] = useState(false);
-  useEffect(() => { document.title = 'Buyer Home | TrueNorth'; }, []);
+  useEffect(() => { document.title = 'Buyer Home | TurnNorth'; }, []);
 
   const sorted = [...homes];
   if (sort === 'Newest') sorted.sort((a, b) => b.sentOrder - a.sentOrder);

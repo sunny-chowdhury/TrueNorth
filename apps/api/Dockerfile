@@ -6,10 +6,10 @@ WORKDIR /app
 COPY package*.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
-RUN npm ci --workspace=@truenorth/shared --workspace=@truenorth/api --include-workspace-root
+RUN npm ci --workspace=@turnnorth/shared --workspace=@turnnorth/api --include-workspace-root
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN npm run build --workspace=@truenorth/shared && npm run build --workspace=@truenorth/api
+RUN npm run build --workspace=@turnnorth/shared && npm run build --workspace=@turnnorth/api
 
 FROM node:20-alpine
 WORKDIR /app
@@ -17,7 +17,7 @@ ENV NODE_ENV=production
 COPY package*.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
-RUN npm ci --workspace=@truenorth/shared --workspace=@truenorth/api --omit=dev && npm cache clean --force
+RUN npm ci --workspace=@turnnorth/shared --workspace=@turnnorth/api --omit=dev && npm cache clean --force
 COPY --from=builder /app/packages/shared/dist packages/shared/dist
 COPY --from=builder /app/apps/api/dist apps/api/dist
 USER node

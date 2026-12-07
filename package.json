@@ -1,8 +1,8 @@
 {
-  "name": "truenorth",
+  "name": "turnnorth",
   "private": true,
   "version": "0.1.0",
-  "description": "True North: Realtor and home buyer portal, search to close",
+  "description": "TurnNorth: Realtor and home buyer portal, search to close",
   "workspaces": ["packages/*", "apps/*"],
   "engines": { "node": ">=20" },
   "scripts": {

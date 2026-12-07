@@ -1,4 +1,4 @@
-# Deploying True North
+# Deploying TurnNorth
 
 ## How it works
 
@@ -15,7 +15,7 @@ GitHub Actions authenticates to AWS with OIDC. No AWS keys are stored in GitHub.
 The deploy role only trusts jobs running in the `dev` or `demo` GitHub environments
 of this repo; fork PRs never get a token.
 The bootstrap stack expects the immutable subject prefix exposed by
-`gh api repos/sunny-chowdhury/TrueNorth/actions/oidc/customization/sub --jq .sub_claim_prefix`.
+`gh api repos/sunny-chowdhury/TurnNorth/actions/oidc/customization/sub --jq .sub_claim_prefix`.
 For a different repository, pass its exact prefix as `github_oidc_subject_prefix`.
 
 ## One-time setup
@@ -62,7 +62,7 @@ CloudFront URL; `/health` on it reaches the API. The first apply takes ~15–20 
    `https://<cognito_domain>/oauth2/idpresponse` (`cognito_domain` is in the deploy job's outputs).
 2. Add `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` as repo secrets and re-run Deploy.
 
-The development preview shares Sustain's Google OAuth client. Each TrueNorth environment
+The development preview shares Sustain's Google OAuth client. Each TurnNorth environment
 uses its own Cognito user pool, app client, and DynamoDB tables. The deployment passes
 the public `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID` to the web build using
 Sustain's naming convention. It also passes `VITE_GOOGLE_SIGN_IN_ENABLED` based on
@@ -70,13 +70,13 @@ Terraform's Google configuration. Demo needs its own redirect URI before testing
 
 For local sign-in, copy the web and API `.env.example` files to their respective
 `.env` files. Point the web variables and API Cognito variables at the same
-TrueNorth pool and use `APP_ORIGIN=http://localhost:5173`. Keep the confidential app
+TurnNorth pool and use `APP_ORIGIN=http://localhost:5173`. Keep the confidential app
 client secret in the API environment. The local API also needs AWS credentials for its
-configured TrueNorth main table.
+configured TurnNorth main table.
 
 ### 5. Enable email for Buyer invitations
 
-The copy-link and email-draft actions work without SES. To send directly from TrueNorth, set
+The copy-link and email-draft actions work without SES. To send directly from TurnNorth, set
 `INVITE_FROM_EMAIL` to an address covered by an existing verified SES identity in the stack's AWS region.
 If verification is at the domain level, set `INVITE_SES_IDENTITY` to that domain. Redeploy to grant
 the API task permission to send from that address. The Realtor still gets a shareable link if sending fails.

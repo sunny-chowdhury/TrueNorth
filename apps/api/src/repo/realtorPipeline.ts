@@ -3,7 +3,7 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import {
   DEFAULT_TEMPLATE, householdThreadId, keys, listingReactions, prefixes, ZillowFeedEntrySchema,
   type BuyerOnboardingInput, type ListingReaction, type PipelineBuyer, type RealtorBuyerWorkspace, type StageKey,
-} from '@truenorth/shared';
+} from '@turnnorth/shared';
 import { NotFoundError } from '../utils/errors';
 import { createHouseholdAccess, type HouseholdProfile, type PrimaryPairing } from './householdAccess';
 

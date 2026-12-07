@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { createRemoteJWKSet, JWTPayload, jwtVerify } from 'jose';
-import { UserRole } from '@truenorth/shared';
+import { UserRole } from '@turnnorth/shared';
 import { AppError } from '../utils/errors';
 import { UserRecord, UserRepo } from '../repo/users';
 

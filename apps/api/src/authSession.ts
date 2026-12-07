@@ -72,7 +72,8 @@ export function authSessionRouter(deps: AuthSessionDependencies) {
 
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (req.get('Origin') !== deps.origin || req.get('X-Requested-With') !== 'truenorth') {
+    const client = req.get('X-Requested-With');
+    if (req.get('Origin') !== deps.origin || (client !== 'turnnorth' && client !== 'truenorth')) {
       return next(new AppError('Request origin is not allowed', 403, 'AUTH_ORIGIN'));
     }
     next();
