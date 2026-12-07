@@ -15,8 +15,7 @@ TurnNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 | Environment | What is available |
 | --- | --- |
-| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, and scheduled tour follow-up. The live API reports commit `a8be78f`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47695810015) |
-| Current workspace | TurnNorth branding across the product and extension, first Deal workflow, real deadlines on Today, and a dev-only demo buyer seed. Pending rollout. |
+| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, scheduled tour follow-up, the first Deal workflow, and Deal deadlines on Today. The live API reports commit `85bcedc`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47723273154) |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
@@ -114,6 +113,8 @@ All paths below are relative to `/api/v1`.
 - The Pipeline release passed all 73 tests and the deployed web bundle passed a Chrome walkthrough against a local API fixture, including message sending and moving a card to Search & Tour. CloudFront reported the new API commit after rollout.
 
 - The Today and tour follow-up release passed the build, typecheck, and 75 tests. Chrome verified exact queue destinations, clearing all three item types, and the same confirmed tour time in both portals against a local API fixture through the deployed web bundle.
+
+- The TurnNorth release passed a clean workspace install, build, typecheck, and all 75 tests. Chrome verified the deployed branding and Deal flow with a local API fixture. Dev seed verification found 10 labeled Households and 5 deadlines in the seven-day Today window.
 
 ## Next work
 
