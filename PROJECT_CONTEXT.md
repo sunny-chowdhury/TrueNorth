@@ -15,7 +15,7 @@ TurnNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 | Environment | What is available |
 | --- | --- |
-| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, scheduled tour follow-up, the first Deal workflow, and Deal deadlines on Today. The live API reports commit `01f37f4`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47724562608) |
+| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, scheduled tour follow-up, the first Deal workflow, and the refreshed shared Realtor navigation, Today, and Pipeline. The live API reports commit `37f6507`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/47726649360) |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry
@@ -54,7 +54,7 @@ These features are live on dev.
 
 1. On a Zillow listing sent to their Household, the Buyer can select **Love**, **Maybe**, or **Pass**, change the choice, or select it again to clear it. Reactions are saved per Buyer and listing. They are available during Get Ready.
 2. **Request a tour** opens once the active Household journey reaches Search & Tour or later and has a recorded agreement. A paused journey blocks new requests. Buyers can optionally include availability. The current limit is one request per listing per Household.
-3. The paired Realtor opens **Tour requests** on Realtor Today and chooses **Confirm a time** or **Decline**, with a written reply. The Buyer sees the resulting status and reply on the listing card. Replies and availability are in-app text. Calendar booking and external notifications are future work.
+3. The paired Realtor opens the tour request under **Needs your attention** on Realtor Today and chooses **Confirm a time** or **Decline**, with a written reply. The Buyer sees the resulting status and reply on the listing card. Replies and availability are in-app text. Calendar booking and external notifications are future work.
 
 ## Realtor Pipeline and Buyer workspace
 
