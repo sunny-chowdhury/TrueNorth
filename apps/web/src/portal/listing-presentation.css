@@ -1,0 +1,13 @@
+.listing-photo { position: relative; display: grid; place-items: center; overflow: hidden; background: var(--portal-soft); color: var(--portal-muted); aspect-ratio: 16 / 9; }
+.listing-photo img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.listing-photo-empty { display: flex; align-items: center; gap: 8px; font-size: .84rem; }
+.workspace-listing-image { width: min(100%, 144px); border-radius: 8px; flex: none; }
+.workspace-listing-title { flex: 1 1 200px; overflow-wrap: anywhere; }
+.offer-banner { border-radius: 10px; aspect-ratio: 3 / 1; max-height: 310px; margin-block: 12px; }
+.listing-workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.listing-workspace-actions .portal-button { gap: 6px; }
+.send-home-form fieldset { min-width: 0; border: 0; padding: 0; display: grid; gap: 12px; margin: 0; }
+.send-home-form label { display: grid; gap: 4px; font-weight: 650; min-width: 0; }
+.send-home-form input { width: 100%; min-height: 42px; border: 1px solid var(--portal-border); border-radius: 7px; padding: 7px 9px; color: var(--portal-ink); background: var(--portal-panel); font: inherit; font-weight: 400; }
+.send-home-form button { justify-self: start; }
+.send-home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

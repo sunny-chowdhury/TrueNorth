@@ -20,14 +20,31 @@ export function parseZillowListingUrl(input: string): { url: string; propertyId:
   return { url: url.href, propertyId };
 }
 
-export const ZillowCaptureSchema = z.object({
+const captureFields = z.object({
   householdId: z.string().min(1).max(128),
   url: z.string().trim().min(1).max(2048),
   propertyId: z.string().trim().regex(/^[1-9]\d{0,19}$/, 'Enter a numeric Zillow property ID'),
   beds: z.number().int().min(0).max(100),
   baths: z.number().min(0).max(100).multipleOf(0.25),
   sqft: z.number().int().min(1).max(1_000_000),
-}).strict().transform((input, context) => {
+});
+
+const listingPhoto = z.string().trim().max(2048).url().refine((value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port
+      && !/(^|\.)zillow(?:static)?\.com$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}, 'Use an HTTPS photo URL from your brokerage or a licensed source.');
+
+const listingPresentation = {
+  address: z.string().trim().min(3).max(200).optional(),
+  photoUrl: listingPhoto.optional(),
+};
+
+export const ZillowCaptureSchema = captureFields.strict().transform((input, context) => {
   const listing = parseZillowListingUrl(input.url);
   if (!listing) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['url'], message: 'Enter an HTTPS Zillow property detail URL' });
@@ -39,9 +56,25 @@ export const ZillowCaptureSchema = z.object({
   }
   return { ...input, url: listing.url };
 });
-export type ZillowCapture = z.infer<typeof ZillowCaptureSchema>;
+export const RealtorListingSchema = captureFields.omit({ propertyId: true }).extend({
+  ...listingPresentation,
+  address: listingPresentation.address.unwrap(),
+}).strict().transform((input, context) => {
+  const listing = parseZillowListingUrl(input.url);
+  if (!listing) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['url'], message: 'Enter an HTTPS Zillow property detail URL' });
+    return z.NEVER;
+  }
+  return { ...input, ...listing };
+});
+
+export type ZillowCapture = z.infer<typeof ZillowCaptureSchema> & {
+  address?: string;
+  photoUrl?: string;
+};
 
 export const ZillowFeedEntrySchema = z.object({
+  ...listingPresentation,
   householdId: z.string().min(1),
   listingId: z.string().min(1),
   url: z.string().refine((url) => Boolean(parseZillowListingUrl(url))),

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_TEMPLATE, type StageDef } from '../../../../packages/shared/src/journey/template';
+import { ListingPhoto, listingTitle } from './ListingPresentation';
 import type { ZillowFeedEntry } from '../../../../packages/shared/src/zillow';
 import type { BuyerHousehold } from '../../../../packages/shared/src/householdOnboarding';
 import { BuyerReadinessPanel, useBuyerReadiness } from './HouseholdReadiness';
@@ -148,9 +149,9 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
           {listings?.length === 0 && !feedError && <div className="portal-panel buyer-side-card"><p>Homes from {household.realtorName} will appear here.</p></div>}
           <div className="buyer-listings">
             {listings?.map((listing) => <article className="portal-panel buyer-listing" key={listing.listingId}>
-              <div className="buyer-listing-photo photo-tone-sage">Zillow listing</div>
+              <ListingPhoto key={listing.photoUrl} src={listing.photoUrl} />
               <div className="buyer-listing-info">
-                <h3>Property {listing.propertyId}</h3>
+                <h3>{listingTitle(listing)}</h3>
                 <p>{listing.beds} bd · {listing.baths} ba · {listing.sqft.toLocaleString('en-US')} sqft</p>
                 <a className="buyer-source" href={listing.url} target="_blank" rel="noreferrer">View on Zillow</a>
                 <BuyerListingActions listing={listing} actions={listingActions} />

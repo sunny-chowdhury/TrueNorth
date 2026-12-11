@@ -102,7 +102,7 @@ export function createDynamoZillowFeedRepo(options: { tableName: string; client?
     const { householdId, propertyId } = capture;
     const pairing = await findPairing(householdId, userId);
     if (!pairing || !await accessibleHousehold(householdId)) throw new NotFoundError('Buyer');
-    // Zillow-only prototype records have no normalized address yet. Scope the identifier to the source.
+    // Scope the identifier to the listing source so web and extension sends deduplicate.
     const listingId = sha256Hex(`zillow:${propertyId}`);
     const sentAt = new Date().toISOString();
     const entry = ZillowFeedEntrySchema.parse({ ...capture, listingId, sentAt });

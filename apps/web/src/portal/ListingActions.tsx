@@ -5,6 +5,7 @@ import type {
   TourGate,
   TourRequest,
 } from '../../../../packages/shared/src/listingActions';
+import { listingTitle } from './ListingPresentation';
 import type { ZillowFeedEntry } from '../../../../packages/shared/src/zillow';
 import { PortalDialog } from './PortalChrome';
 import './listing-actions.css';
@@ -468,7 +469,7 @@ function TourRequestList({
     >
       <article className="realtor-tour-row">
         <div>
-          <h3>{tour.buyerName} · Property {tour.listing.propertyId}</h3>
+          <h3>{tour.buyerName} · {listingTitle(tour.listing)}</h3>
           <p className="portal-muted">Requested <time dateTime={tour.requestedAt}>{requestedDate.format(new Date(tour.requestedAt))}</time></p>
           {onRespond && tour.requestedTime && <p>Buyer availability: {tour.requestedTime}</p>}
           {!onRespond && <TourStatus tour={tour} />}
@@ -534,7 +535,7 @@ function RealtorTourDialog({
 
   return <PortalDialog title={legacy ? 'Add tour time' : `Reply to ${tour.buyerName}`} onClose={onClose}>
     <form className="listing-action-form" onSubmit={(event) => void submit(event)}>
-      <p>Property {tour.listing.propertyId}{tour.requestedTime && <> · Buyer availability: {tour.requestedTime}</>}</p>
+      <p>{listingTitle(tour.listing)}{tour.requestedTime && <> · Buyer availability: {tour.requestedTime}</>}</p>
       {!legacy && <fieldset disabled={saving}>
         <legend>Tour decision</legend>
         <label><input name="tour-decision" type="radio" checked={status === 'scheduled'} onChange={() => setStatus('scheduled')} /> Confirm a time</label>

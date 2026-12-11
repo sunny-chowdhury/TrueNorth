@@ -107,6 +107,24 @@ describe('Zillow capture and Buyer feed', () => {
     await client.get('/api/v1/buyer/feed').auth('agent', { type: 'bearer' }).expect(403);
   });
 
+  it('shares an address and approved photo from the web Realtor workspace', async () => {
+    const { client } = setup();
+    const { propertyId, ...details } = capture;
+    const listing = { ...details, address: '123 Example Lane, Phoenix, AZ', photoUrl: 'https://photos.example.test/exterior.jpg' };
+    const send = (token: string, body = listing) => client.post('/api/v1/realtor/listings').auth(token, { type: 'bearer' }).send(body);
+    await send('extension').expect(403);
+    await send('buyer').expect(403);
+    await send('agent', { ...listing, photoUrl: 'https://photos.zillowstatic.com/example.jpg' }).expect(400);
+    const sent = await send('agent').expect(201);
+    expect(sent.body.item).toMatchObject({ propertyId, address: listing.address, photoUrl: listing.photoUrl });
+    const retry = await send('agent').expect(200);
+    expect(retry.body).toEqual({ item: sent.body.item, alreadySent: true });
+    const feed = await client.get('/api/v1/buyer/feed').auth('buyer', { type: 'bearer' }).expect(200);
+    expect(feed.body.items).toEqual([sent.body.item]);
+    const wrongHousehold = await send('agent', { ...listing, householdId: 'unrelated-buyer' });
+    expect(wrongHousehold.status).toBe(404);
+  });
+
   it('rejects deceptive Zillow URLs and mismatched property IDs', async () => {
     const { client } = setup();
     await client.post('/api/v1/extension/listings').auth('extension', { type: 'bearer' }).send({ ...capture, url: capture.url.replace('www.zillow.com', 'www.zillow.com.example.test') }).expect(400);

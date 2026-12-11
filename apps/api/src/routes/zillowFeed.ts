@@ -1,4 +1,4 @@
-import { ZillowCapture, ZillowCaptureSchema } from '@turnnorth/shared';
+import { RealtorListingSchema, ZillowCapture, ZillowCaptureSchema } from '@turnnorth/shared';
 import { NextFunction, Response, Router } from 'express';
 import { z } from 'zod';
 import { AuthedRequest, requireRole, webClientOnly } from '../middleware/auth';
@@ -20,14 +20,18 @@ export function createZillowFeedRouter(repo: ZillowFeedRepo) {
       next(error);
     }
   });
-  router.post('/extension/listings', extensionOnly, requireRole('REALTOR'), validate(z.object({ body: ZillowCaptureSchema })), async (req: AuthedRequest, res, next) => {
+  async function send(req: AuthedRequest, res: Response, next: NextFunction) {
     try {
       const result = await repo.sendListing(req.auth!.user.userId, req.body as ZillowCapture);
       res.status(result.alreadySent ? 200 : 201).set('Cache-Control', 'no-store').json(result);
     } catch (error) {
       next(error);
     }
-  });
+  }
+  router.post('/extension/listings', extensionOnly, requireRole('REALTOR'),
+    validate(z.object({ body: ZillowCaptureSchema })), send);
+  router.post('/realtor/listings', webClientOnly, requireRole('REALTOR'),
+    validate(z.object({ body: RealtorListingSchema })), send);
   router.get('/buyer/feed', webClientOnly, requireRole('BUYER'), async (req: AuthedRequest, res, next) => {
     try {
       res.set('Cache-Control', 'no-store').json({ items: await repo.getBuyerFeed(req.auth!.user.userId) });

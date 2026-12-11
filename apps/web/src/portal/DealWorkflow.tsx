@@ -5,6 +5,8 @@ import {
 } from '../../../../packages/shared/src/dealWorkflow';
 import type { StageKey } from '../../../../packages/shared/src/journey/template';
 import type { DealStatus } from '../../../../packages/shared/src/schemas';
+import type { RealtorBuyerWorkspace } from '../../../../packages/shared/src/realtorPipeline';
+import { ListingPhoto } from './ListingPresentation';
 import { PortalDialog } from './PortalChrome';
 import './deal-workflow.css';
 
@@ -79,8 +81,8 @@ export function BuyerDealSummary({ accessToken, householdId }: { accessToken: st
   </section>;
 }
 
-export function RealtorDealWorkspace({ accessToken, householdId, paused, onStage }: {
-  accessToken: string; householdId: string; paused: boolean; onStage: (stage: StageKey | null) => void;
+export function RealtorDealWorkspace({ accessToken, householdId, paused, listings, onStage }: {
+  accessToken: string; householdId: string; paused: boolean; listings: RealtorBuyerWorkspace['listings']; onStage: (stage: StageKey | null) => void;
 }) {
   const { state, error, refresh } = useDeals(accessToken, householdId, 'realtor');
   const [editor, setEditor] = useState<'start' | 'edit'>();
@@ -88,6 +90,11 @@ export function RealtorDealWorkspace({ accessToken, householdId, paused, onStage
   const [saved, setSaved] = useState(false);
   const active = state?.activeDeal;
   const displayed = current && (!active || current.version > active.version) ? current : active;
+
+  const normalize = (address: string) => address.trim().replace(/\s+/g, ' ').toLowerCase();
+  const matchingHomes = displayed ? listings.filter(({ listing }) => listing.address
+    && normalize(listing.address) === normalize(displayed.propertyAddress)) : [];
+  const photoUrl = matchingHomes.length === 1 ? matchingHomes[0]?.listing.photoUrl : undefined;
 
   async function save(payload: StartOffer | UpdateOffer) {
     const result = await request<{ deal: OfferDeal; stage: StageKey | null }>(accessToken, householdId, 'realtor',
@@ -106,7 +113,10 @@ export function RealtorDealWorkspace({ accessToken, householdId, paused, onStage
     {error && <p role="alert">{error} <button type="button" className="portal-text-button" onClick={refresh}>Try again</button></p>}
     {!state && !error && <p role="status">Loading deal…</p>}
     {saved && <p role="status">Offer saved.</p>}
-    {displayed && <DealDetails deal={displayed} />}
+    {displayed && <>
+      {photoUrl && <ListingPhoto key={photoUrl} src={photoUrl} className="offer-banner" />}
+      <DealDetails deal={displayed} />
+    </>}
     {state && !displayed && <p>{state.canStartOffer ? 'There’s no active offer for this buyer.' : 'An offer can start in Search & Tour.'}</p>}
     {state?.canStartOffer && !paused && !displayed &&
       <button className="portal-button portal-button--primary" type="button" onClick={() => { setSaved(false); setEditor('start'); }}>Make an offer</button>}
@@ -116,13 +126,14 @@ export function RealtorDealWorkspace({ accessToken, householdId, paused, onStage
       <summary>Past offers</summary>
       <ul className="offer-history">{state?.pastDeals.map((deal) => <li key={deal.dealId}><DealDetails deal={deal} /></li>)}</ul>
     </details>}
-    {editor && <OfferEditor deal={editor === 'edit' ? displayed ?? undefined : undefined} onClose={() => setEditor(undefined)} onSave={save} />}
+    {editor && <OfferEditor deal={editor === 'edit' ? displayed ?? undefined : undefined} listings={listings} onClose={() => setEditor(undefined)} onSave={save} />}
   </section>;
 }
 
-function OfferEditor({ deal, onClose, onSave }: {
-  deal?: OfferDeal; onClose: () => void; onSave: (payload: StartOffer | UpdateOffer) => Promise<void>;
+function OfferEditor({ deal, listings, onClose, onSave }: {
+  deal?: OfferDeal; listings: RealtorBuyerWorkspace['listings']; onClose: () => void; onSave: (payload: StartOffer | UpdateOffer) => Promise<void>;
 }) {
+  const addresses = new Set(listings.flatMap(({ listing }) => listing.address ? [listing.address] : []));
   const [address, setAddress] = useState(deal?.propertyAddress ?? '');
   const [price, setPrice] = useState(deal?.offerPrice?.toString() ?? '');
   const [status, setStatus] = useState<DealStatus>(deal?.status ?? 'drafting');
@@ -162,7 +173,10 @@ function OfferEditor({ deal, onClose, onSave }: {
     <form className="offer-form" onSubmit={submit}>
       <p>{deal ? deal.propertyAddress : 'Add the property address to start tracking this offer.'}</p>
       <fieldset disabled={saving}>
-        {!deal && <label>Property address<input required minLength={3} maxLength={200} value={address} onChange={(event) => setAddress(event.target.value)} /></label>}
+        {!deal && <>
+          <label>Property address<input required minLength={3} maxLength={200} list="sent-home-addresses" value={address} onChange={(event) => setAddress(event.target.value)} /></label>
+          <datalist id="sent-home-addresses">{[...addresses].map((address) => <option value={address} key={address} />)}</datalist>
+        </>}
         {deal && <label>Offer status<select value={status} onChange={(event) => setStatus(event.target.value as DealStatus)}>
           {[deal.status, ...offerStatusChoices(deal.status)].map((choice) => <option key={choice} value={choice}>{dealStatusLabels[choice]}</option>)}
         </select></label>}

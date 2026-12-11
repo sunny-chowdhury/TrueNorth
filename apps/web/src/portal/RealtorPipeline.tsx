@@ -9,6 +9,8 @@ import { Messaging } from '../messaging/Messaging';
 import { RealtorDealWorkspace } from './DealWorkflow';
 import { RealtorReadiness } from './HouseholdReadiness';
 import { RealtorTourRequests } from './ListingActions';
+import { ListingPhoto, listingTitle } from './ListingPresentation';
+import { SendHome } from './SendHome';
 import { RealtorFrame } from './RealtorFrame';
 import { deadlineTiming, todaySchedule } from './todayItems';
 import './realtor-pipeline.css';
@@ -125,6 +127,8 @@ export function BuyerReadinessRedirect() {
 
 function RealtorBuyerDetail({ accessToken, householdId }: { accessToken: string; householdId: string }) {
   const [params] = useSearchParams();
+  const [sendOpen, setSendOpen] = useState(false);
+  const [sendStatus, setSendStatus] = useState('');
   const tab = tabs.find((label) => label.toLowerCase() === params.get('view')) ?? 'Overview';
   const { data, setData, error, reload } = useRealtorData<{ buyer: RealtorBuyerWorkspace }>(accessToken, `/households/${encodeURIComponent(householdId)}`);
   const buyer = data?.buyer;
@@ -135,8 +139,23 @@ function RealtorBuyerDetail({ accessToken, householdId }: { accessToken: string;
     {!buyer ? <LoadState error={error} retry={reload} text="Loading buyer workspace…" /> : <>
       <div className="pipeline-heading">
         <div><h1>{buyer.displayName}</h1><p className="pipeline-stage">{currentStage}</p></div>
-        {!buyer.onboardingRequired && buyer.threadId && <Link className="portal-button" to="?view=messages">Message buyer</Link>}
+        {!buyer.onboardingRequired && <div className="listing-workspace-actions">
+          <button className="portal-button portal-button--primary" type="button" onClick={() => { setSendStatus(''); setSendOpen(true); }}>
+            <Plus size={17} aria-hidden="true" /> Send a home
+          </button>
+          {buyer.threadId && <Link className="portal-button" to="?view=messages">Message buyer</Link>}
+        </div>}
       </div>
+      {sendStatus && <p role="status">{sendStatus}</p>}
+      {sendOpen && <SendHome accessToken={accessToken} householdId={householdId} buyerName={buyer.displayName}
+        onClose={() => setSendOpen(false)} onSent={(item, alreadySent) => {
+          setData((current) => {
+            if (!current || current.buyer.listings.some(({ listing }) => listing.listingId === item.listingId)) return current;
+            return { buyer: { ...current.buyer, listings: [{ listing: item, reactions: {} }, ...current.buyer.listings] } };
+          });
+          setSendOpen(false);
+          setSendStatus(alreadySent ? 'This home is already in the buyer’s feed.' : 'Home added to the buyer’s feed.');
+        }} />}
       {error && <LoadState error={error} retry={reload} text="" />}
       {buyer.onboardingRequired ? <div className="portal-panel pipeline-empty">
         <h2>Waiting for buyer setup</h2><p>The buyer accepted your invitation. Their details will appear after they finish onboarding.</p>
@@ -148,7 +167,7 @@ function RealtorBuyerDetail({ accessToken, householdId }: { accessToken: string;
         {(tab === 'Overview' || tab === 'Documents') && <RealtorReadiness accessToken={accessToken} householdId={householdId}
           onRecorded={(updated) => setData((current) => current && { buyer: { ...current.buyer, stage: updated.stage } })} />}
         {tab === 'Overview' && <BuyerPreferences preferences={buyer.preferences} />}
-        {tab === 'Deal' && <RealtorDealWorkspace accessToken={accessToken} householdId={householdId} paused={buyer.paused}
+        {tab === 'Deal' && <RealtorDealWorkspace accessToken={accessToken} householdId={householdId} paused={buyer.paused} listings={buyer.listings}
           onStage={(stage) => setData((current) => current && { buyer: { ...current.buyer, stage } })} />}
         {tab === 'Homes' && <>
           <SentHomes listings={buyer.listings} />
@@ -178,9 +197,10 @@ function BuyerPreferences({ preferences }: { preferences: RealtorBuyerWorkspace[
 function SentHomes({ listings }: { listings: RealtorBuyerWorkspace['listings'] }) {
   return <section className="portal-panel pipeline-content">
     <h2>Homes sent to this buyer</h2>
-    {!listings.length ? <p className="portal-muted">Homes sent from the TurnNorth Chrome extension will appear here.</p> : <ul className="workspace-listings">
+    {!listings.length ? <p className="portal-muted">Homes you send to this buyer will appear here.</p> : <ul className="workspace-listings">
       {listings.map(({ listing, reactions }) => <li key={listing.listingId}>
-        <div><h3>Property {listing.propertyId}</h3><p className="portal-muted">
+        <ListingPhoto key={listing.photoUrl} src={listing.photoUrl} className="workspace-listing-image" />
+        <div className="workspace-listing-title"><h3>{listingTitle(listing)}</h3><p className="portal-muted">
           {listing.beds} bd · {listing.baths} ba · {listing.sqft.toLocaleString()} sqft · Sent {date.format(new Date(listing.sentAt))}
         </p></div>
         <div className="workspace-reactions">
