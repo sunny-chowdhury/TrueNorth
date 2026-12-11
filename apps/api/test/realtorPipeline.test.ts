@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { PutCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { buyerConsentVersion, keys } from '@turnnorth/shared';
 import request from 'supertest';
 import { expect, it } from 'vitest';
@@ -38,6 +38,7 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   const agent = (test: request.Test, sub = realtor.cognitoSub) => test.auth(sub, { type: 'bearer' }).set('X-Active-Role', 'REALTOR');
   const workspace = `/api/v1/realtor/households/${householdId}`;
   const today = '/api/v1/realtor/today';
+  const followUps = today + '?include=follow-ups';
   await agent(api.get('/api/v1/realtor/pipeline')).expect(200).expect(({ body }) => {
     expect(body.buyers).toMatchObject([{ householdId, stage: 'get_started', nextAction: 'Buyer to finish setup' }]);
   });
@@ -45,6 +46,7 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
     expect(body.buyer).toMatchObject({ onboardingRequired: true, preferences: null, threadId: null, listings: [] });
   });
   await agent(api.get(today)).expect(200, { items: [] });
+  await agent(api.get(followUps)).expect(200, { items: [], followUps: [] });
   await agent(api.get(workspace), outsider.cognitoSub).expect(404);
   await agent(api.get(today), outsider.cognitoSub).expect(200, { items: [] });
   await api.get(today).auth(buyer.cognitoSub, { type: 'bearer' }).expect(403);
@@ -62,6 +64,7 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   await client.send(new PutCommand({ TableName: tableName, Item: {
     ...keys.feedItem(householdId, different), status: 'sent', sentBy: outsider.userId, snapshot: { kind: 'zillow', ...item, listingId: different },
   } }));
+  await listingActions.setReaction(buyer.userId, householdId, different, 'love');
   const { body } = await agent(api.get(workspace)).expect(200);
   expect(body.buyer).toMatchObject({
     stage: 'get_ready', nextAction: 'Record signed agreement', preferences: { locations: ['Tempe'] },
@@ -78,9 +81,30 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
       { kind: 'readiness', householdId, buyerName: 'Avery', nextAction: 'Record signed agreement' },
     ]);
   });
+  await agent(api.get(followUps)).expect(200).expect(({ body }) => {
+    expect(body.followUps).toEqual([{
+      householdId, buyerName: 'Avery', pendingTours: 0, recentBuyerReply: true, recentLovedHomes: 1,
+    }]);
+  });
+  const threadKey = keys.thread(body.buyer.threadId);
+  const { Item: metadata } = await client.send(new GetCommand({ TableName: 'messages', Key: threadKey }));
+  assert(metadata?.lastMessageSenderRole === 'BUYER');
+  const { lastMessageSenderId, lastMessageSenderRole, ...legacyMetadata } = metadata;
+  await client.send(new PutCommand({ TableName: 'messages', Item: legacyMetadata }));
+  await agent(api.get(followUps)).expect(200).expect(({ body }) => {
+    expect(body.followUps).toMatchObject([{ recentBuyerReply: true }]);
+  });
+  await agent(api.get(followUps), outsider.cognitoSub).expect(200, { items: [], followUps: [] });
   await agent(api.post(thread + '/read')).send({ lastReadMsgId: message.body.id }).expect(204);
   await agent(api.get(today)).expect(200).expect(({ body }) => {
     expect(body.items).toMatchObject([{ kind: 'readiness', householdId }]);
+  });
+  await agent(api.get(followUps)).expect(200).expect(({ body }) => {
+    expect(body.followUps).toMatchObject([{ recentBuyerReply: true }]);
+  });
+  await agent(api.post(thread + '/messages')).send({ text: 'I’ll check on availability.', clientMsgId: 'realtor-reply' }).expect(201);
+  await agent(api.get(followUps)).expect(200).expect(({ body }) => {
+    expect(body.followUps).toMatchObject([{ recentBuyerReply: false, recentLovedHomes: 1 }]);
   });
   await agent(api.get(workspace + '/tours'), outsider.cognitoSub).expect(404);
 
@@ -92,6 +116,11 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   await listingActions.requestTour(buyer.userId, householdId, item.listingId, { requestedTime: 'Saturday' });
   await agent(api.get(today)).expect(200, { items: [{ kind: 'tour', householdId, buyerName: 'Avery',
     listingId: item.listingId, propertyId: '12345', availability: 'Saturday' }] });
+  await agent(api.get(followUps)).expect(200).expect(({ body }) => {
+    expect(body.followUps).toEqual([{
+      householdId, buyerName: 'Avery', pendingTours: 1, recentBuyerReply: false, recentLovedHomes: 1,
+    }]);
+  });
   await agent(api.get(workspace + '/tours')).expect(200).expect(({ body }) => {
     expect(body.tours).toMatchObject([{ householdId, listingId: item.listingId, requestedTime: 'Saturday' }]);
   });
@@ -101,6 +130,11 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
   await agent(api.patch(`/api/v1/realtor/tours/${householdId}/${item.listingId}`))
     .send({ status: 'declined', response: 'The home is no longer available.' }).expect(200);
   await agent(api.get(today)).expect(200, { items: [] });
+  await client.send(new PutCommand({ TableName: tableName, Item: {
+    ...keys.reaction(householdId, item.listingId, buyer.userId), listingId: item.listingId, userId: buyer.userId,
+    reaction: 'love', updatedAt: new Date(Date.now() - 8 * 86_400_000).toISOString(),
+  } }));
+  await agent(api.get(followUps)).expect(200, { items: [], followUps: [] });
 
   const nextDay = (days: number) => new Date(Date.now() + days * 86_400_000 - 25_200_000).toISOString().slice(0, 10);
   const offers = workspace + '/deals';

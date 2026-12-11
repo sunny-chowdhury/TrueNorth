@@ -5,6 +5,7 @@ import {
   type BuyerOnboardingInput, type ListingReaction, type PipelineBuyer, type RealtorBuyerWorkspace, type StageKey,
 } from '@turnnorth/shared';
 import { NotFoundError } from '../utils/errors';
+import { logger } from '../utils/logger';
 import { createHouseholdAccess, type HouseholdProfile, type PrimaryPairing } from './householdAccess';
 
 interface Journey {
@@ -34,7 +35,31 @@ export function createDynamoRealtorPipelineRepo({ tableName, client }: { tableNa
   const readJourney = (id: string) => access.get<Journey>(keys.journey(id));
   const authorizedBuyer = (userId: string, id: string) => access.requireRealtor(userId, id, { includePending: true });
 
-  async function listBuyers(userId: string) {
+  async function countRecentlyLovedHomes(userId: string, householdId: string, window: { from: number; to: number }) {
+    const { PK } = keys.household(householdId);
+    const rows = await access.queryByPrefix<{
+      SK: string; userId: string; listingId: string; reaction: ListingReaction; updatedAt?: string;
+    }>(PK, prefixes.reactions);
+    const recent = rows.filter((row) => {
+      const updatedAt = Date.parse(row.updatedAt ?? '');
+      return row.reaction === 'love' && updatedAt >= window.from && updatedAt <= window.to
+        && keys.reaction(householdId, row.listingId, row.userId).SK === row.SK;
+    });
+    if (!recent.length) return 0;
+
+    const members = await access.queryByPrefix<{ userId: string; SK: string }>(PK, prefixes.householdMembers);
+    const memberIds = new Set(members.filter(({ userId, SK }) => keys.member(householdId, userId).SK === SK).map(({ userId }) => userId));
+    const listingIds = new Set(recent.filter((row) => memberIds.has(row.userId)).map((row) => row.listingId));
+    const listings = await Promise.all([...listingIds].map(async (listingId) => {
+      const row = await access.get<{ status: string; sentBy?: string; snapshot?: { kind?: string; householdId?: string; listingId?: string } }>(
+        keys.feedItem(householdId, listingId));
+      return row?.status === 'sent' && row.sentBy === userId && row.snapshot?.kind === 'zillow'
+        && row.snapshot.householdId === householdId && row.snapshot.listingId === listingId;
+    }));
+    return listings.filter(Boolean).length;
+  }
+
+  async function listBuyers(userId: string, options?: { recentLoves: { from: number; to: number } }) {
     const profiles = await access.queryByPrefix<{ PK: string; SK: string; userId: string }>(
       keys.realtorByUser(userId, '').GSI1PK, prefixes.realtors, true);
     const ids = await Promise.all(profiles.filter((profile) => profile.userId === userId
@@ -45,7 +70,14 @@ export function createDynamoRealtorPipelineRepo({ tableName, client }: { tableNa
     const buyers = await Promise.all([...new Set(ids.flat())].map(async (id) => {
       try {
         const { profile, pairing } = await authorizedBuyer(userId, id);
-        return summarize(id, profile, pairing, await readJourney(id));
+        const buyer = summarize(id, profile, pairing, await readJourney(id));
+        const recentLovedHomes = options && !buyer.onboardingRequired && !buyer.paused
+          ? await countRecentlyLovedHomes(userId, id, options.recentLoves).catch(() => {
+            logger.warn('Unable to read recently loved homes for Realtor follow-up');
+            return 0;
+          })
+          : 0;
+        return { ...buyer, ...(recentLovedHomes > 0 && { recentLovedHomes }) };
       } catch (error) {
         if (!(error instanceof NotFoundError)) throw error;
       }

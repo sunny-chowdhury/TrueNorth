@@ -3,6 +3,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_TEMPLATE, type StageDef } from '../../../../packages/shared/src/journey/template';
 import { ListingPhoto, listingTitle } from './ListingPresentation';
+import { rankBuyerListings, type BuyerListingSort } from '../../../../packages/shared/src/buyerListingMatches';
 import type { ZillowFeedEntry } from '../../../../packages/shared/src/zillow';
 import type { BuyerHousehold } from '../../../../packages/shared/src/householdOnboarding';
 import { BuyerReadinessPanel, useBuyerReadiness } from './HouseholdReadiness';
@@ -27,6 +28,7 @@ const homes = [
 type HomeId = typeof homes[number]['id'];
 type Reaction = 'Love' | 'Maybe' | 'Pass';
 const reactions: Reaction[] = ['Love', 'Maybe', 'Pass'];
+const listingSorts: readonly BuyerListingSort[] = ['Best matches', 'Newest'];
 const sorts = ['Top picks', 'Newest', 'Price'] as const;
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const buyerNav = ['Home', 'Homes', 'Documents', 'Preferences', 'Messages'] as const;
@@ -87,6 +89,8 @@ function JourneyOverview() {
 
 export function LiveBuyerHome({ accessToken, household }: { accessToken: string; household: BuyerHousehold }) {
   const [sentListings, setSentListings] = useState<ZillowFeedEntry[]>();
+  const [listingSort, setListingSort] = useState<BuyerListingSort>('Best matches');
+  const [focusedListingOrder, setFocusedListingOrder] = useState<ReadonlyMap<string, number>>();
   const [feedError, setFeedError] = useState(false);
   const [journeyDialog, setJourneyDialog] = useState<BuyerDialog>();
   const preferences = household.onboarding?.preferences;
@@ -117,7 +121,17 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
     return () => { controller.abort(); window.clearInterval(timer); };
   }, [accessToken]);
 
-  const listings = sentListings?.filter((listing) => listing.householdId === household.householdId);
+  const listings = sentListings && rankBuyerListings(
+    sentListings.filter((listing) => listing.householdId === household.householdId),
+    preferences,
+    listingActions.snapshot?.reactions,
+    listingSort,
+  );
+  if (focusedListingOrder) {
+    // Keep a buyer's place while they react, read, or request a tour.
+    listings?.sort((a, b) => (focusedListingOrder.get(a.listing.listingId) ?? focusedListingOrder.size)
+      - (focusedListingOrder.get(b.listing.listingId) ?? focusedListingOrder.size));
+  }
   return <div className="portal buyer-portal">
     <a className="skip-link" href="#buyer-main">Skip to content</a>
     <header className="buyer-chrome">
@@ -139,7 +153,13 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
       {journeyStage && <BuyerReadinessPanel readiness={readiness} failed={readinessFailed} />}
       <div className="buyer-columns">
         <section id="buyer-homes" className="buyer-homes" aria-labelledby="sent-homes-title">
-          <div className="portal-row portal-feed-heading"><h2 id="sent-homes-title">Homes sent to you</h2></div>
+          <div className="portal-row portal-feed-heading">
+            <h2 id="sent-homes-title">Homes sent to you</h2>
+            {Boolean(listings?.length) && <div className="portal-sort" aria-label="Sort homes" role="group">
+              {listingSorts.map((option) => <button key={option} type="button" aria-pressed={listingSort === option}
+                onClick={() => { setFocusedListingOrder(undefined); setListingSort(option); }}>{option}</button>)}
+            </div>}
+          </div>
           {feedError && <p role="status">We couldn’t refresh your homes. We’ll try again shortly.</p>}
           {listingActions.loadError && <div className="portal-panel buyer-side-card">
             <p role="status">We couldn’t refresh reactions and tour requests.</p>
@@ -147,12 +167,21 @@ export function LiveBuyerHome({ accessToken, household }: { accessToken: string;
           </div>}
           {!listings && !feedError && <p role="status">Loading homes…</p>}
           {listings?.length === 0 && !feedError && <div className="portal-panel buyer-side-card"><p>Homes from {household.realtorName} will appear here.</p></div>}
-          <div className="buyer-listings">
-            {listings?.map((listing) => <article className="portal-panel buyer-listing" key={listing.listingId}>
+          <div className="buyer-listings"
+            onFocusCapture={() => {
+              if (listingSort === 'Best matches' && !focusedListingOrder && listings) {
+                setFocusedListingOrder(new Map(listings.map(({ listing }, index) => [listing.listingId, index])));
+              }
+            }}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setFocusedListingOrder(undefined);
+            }}>
+            {listings?.map(({ listing, reason }) => <article className="portal-panel buyer-listing" key={listing.listingId}>
               <ListingPhoto key={listing.photoUrl} src={listing.photoUrl} />
               <div className="buyer-listing-info">
                 <h3>{listingTitle(listing)}</h3>
                 <p>{listing.beds} bd · {listing.baths} ba · {listing.sqft.toLocaleString('en-US')} sqft</p>
+                {listingSort === 'Best matches' && reason && <p className="buyer-listing-reason">{reason}</p>}
                 <a className="buyer-source" href={listing.url} target="_blank" rel="noreferrer">View on Zillow</a>
                 <BuyerListingActions listing={listing} actions={listingActions} />
               </div>

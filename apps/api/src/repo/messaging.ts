@@ -6,6 +6,7 @@ import {
 import { householdThreadId, keys, prefixes, type Key, type MessagePage, type MessageThread, type MessagingRole, type ThreadMessage, type ThreadParticipant } from '@turnnorth/shared';
 import { decodeTime, ulid } from 'ulid';
 import { ConflictError, NotFoundError } from '../utils/errors';
+import { logger } from '../utils/logger';
 
 const THREAD_ID = /^hp_([A-Za-z0-9-]{1,128})_([A-Za-z0-9-]{1,128})$/;
 export const MESSAGE_ID = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
@@ -14,7 +15,7 @@ export const isThreadId = (value: string) => THREAD_ID.test(value);
 export interface MessagingActor { userId: string; role: MessagingRole }
 export interface MessagingRepo {
   getThread(actor: MessagingActor, threadId: string): Promise<MessageThread>;
-  listThreads(actor: MessagingActor): Promise<MessageThread[]>;
+  listThreads(actor: MessagingActor, options?: { buyerReplySince: string }): Promise<MessageThread[]>;
   listMessages(actor: MessagingActor, threadId: string, options: { limit: number; cursor?: string }): Promise<MessagePage>;
   sendMessage(actor: MessagingActor, threadId: string, input: { text: string; clientMsgId: string }): Promise<{ message: ThreadMessage; created: boolean }>;
   markRead(actor: MessagingActor, threadId: string, lastReadMsgId: string): Promise<void>;
@@ -34,7 +35,15 @@ interface Member { userId: string }
 interface HouseholdProfile { displayName?: string; onboardingStep?: string }
 interface PairingState { firmId?: string; primaryRealtorId?: string }
 interface ActiveLock { pairingId: string }
-interface ThreadMetadata { participants: string[]; realtorUserId?: string; lastMessageId: string; lastMessageAt: string; preview: string }
+interface ThreadMetadata {
+  participants: string[];
+  realtorUserId?: string;
+  lastMessageId: string;
+  lastMessageAt: string;
+  lastMessageSenderId?: string;
+  lastMessageSenderRole?: MessagingRole;
+  preview: string;
+}
 interface MessageRecord { messageId: string; senderId: string; senderRole?: MessagingRole; text: string; clientMsgId: string; createdAt: string }
 interface ReadPointer { lastReadMsgId: string }
 interface ThreadAccess {
@@ -223,8 +232,26 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
     return count;
   }
 
-  async function summarize(actor: MessagingActor, thread: ThreadAccess, names: Map<string, Promise<string>>): Promise<MessageThread> {
-    const [people, unread] = await Promise.all([participants(thread, names), unreadCount(actor, thread)]);
+  async function latestBuyerReply(thread: ThreadAccess, since: string) {
+    if (!thread.canSend || !thread.meta || thread.meta.lastMessageAt < since) return false;
+    let { lastMessageSenderId: senderId, lastMessageSenderRole: senderRole } = thread.meta;
+    if (!senderId || !senderRole) {
+      const message = await get<MessageRecord>(messagesTable, keys.message(thread.threadId, thread.meta.lastMessageId));
+      senderId = message?.senderId;
+      senderRole = message?.senderRole;
+    }
+    return Boolean(senderId && thread.memberIds.includes(senderId) && (senderRole === 'BUYER'
+      || (!senderRole && senderId !== thread.realtorUserId)));
+  }
+
+  async function summarize(actor: MessagingActor, thread: ThreadAccess, names: Map<string, Promise<string>>, buyerReplySince?: string): Promise<MessageThread> {
+    const reply = actor.role === 'REALTOR' && buyerReplySince
+      ? latestBuyerReply(thread, buyerReplySince).catch(() => {
+        logger.warn('Unable to read latest buyer reply for Realtor follow-up');
+        return false;
+      })
+      : undefined;
+    const [people, unread, latestReply] = await Promise.all([participants(thread, names), unreadCount(actor, thread), reply]);
     return {
       id: thread.threadId,
       title: actor.role === 'BUYER' ? people.find((participant) => participant.role === 'REALTOR')?.name ?? 'Your Realtor' : thread.householdName,
@@ -234,6 +261,7 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
       canSend: thread.canSend,
       lastMessageAt: thread.meta?.lastMessageAt,
       lastMessagePreview: thread.meta?.preview,
+      ...(latestReply && { latestBuyerReply: true }),
     };
   }
 
@@ -293,12 +321,13 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
     async getThread(actor, threadId) {
       return summarize(actor, await requireAccess(actor, threadId), new Map());
     },
-    async listThreads(actor) {
-      const options = await candidates(actor);
-      const unique = new Map(options.map((pairing) => [threadIdFor(pairing), pairing]));
+    async listThreads(actor, options) {
+      const pairings = await candidates(actor);
+      const unique = new Map(pairings.map((pairing) => [threadIdFor(pairing), pairing]));
       const threads = await Promise.all([...unique.values()].map((pairing) => resolveAccess(actor, pairing)));
       const names = new Map<string, Promise<string>>();
-      const summaries = await Promise.all(threads.filter((thread) => thread !== undefined).map((thread) => summarize(actor, thread, names)));
+      const summaries = await Promise.all(threads.filter((thread) => thread !== undefined)
+        .map((thread) => summarize(actor, thread, names, options?.buyerReplySince)));
       return summaries.sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? '') || a.title.localeCompare(b.title));
     },
     async listMessages(actor, threadId, { limit, cursor }) {
@@ -348,10 +377,11 @@ export function createDynamoMessagingRepo(opts: { mainTable: string; messagesTab
             { Update: {
               TableName: messagesTable,
               Key: { ...keys.thread(threadId) },
-              UpdateExpression: 'SET householdId = :household, realtorUserId = :realtorUser, #type = :type, lastMessageId = :id, lastMessageAt = :time, preview = :preview, participants = :participants',
+              UpdateExpression: 'SET householdId = :household, realtorUserId = :realtorUser, #type = :type, lastMessageId = :id, lastMessageAt = :time, lastMessageSenderId = :sender, lastMessageSenderRole = :senderRole, preview = :preview, participants = :participants',
               ConditionExpression: 'attribute_not_exists(lastMessageId) OR lastMessageId < :id',
               ExpressionAttributeNames: { '#type': 'type' },
-              ExpressionAttributeValues: { ':household': householdId, ':realtorUser': thread.realtorUserId, ':type': 'BUYER_REALTOR', ':id': messageId, ':time': record.createdAt, ':preview': preview, ':participants': participantIds(thread) },
+              ExpressionAttributeValues: { ':household': householdId, ':realtorUser': thread.realtorUserId, ':type': 'BUYER_REALTOR', ':id': messageId,
+                ':time': record.createdAt, ':sender': actor.userId, ':senderRole': actor.role, ':preview': preview, ':participants': participantIds(thread) },
             } },
           ] }));
           return { message: publicMessage(actor, record, senderName), created: true };

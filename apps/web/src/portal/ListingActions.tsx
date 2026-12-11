@@ -200,6 +200,7 @@ export function BuyerListingActions({
   const { snapshot } = actions;
 
   async function saveReaction(reaction: ListingReaction) {
+    if (savingReaction) return;
     const nextReaction = snapshot?.reactions[listing.listingId] === reaction ? null : reaction;
     setSavingReaction(true);
     setReactionFeedback(undefined);
@@ -225,7 +226,7 @@ export function BuyerListingActions({
         key={value}
         type="button"
         aria-pressed={selected === value}
-        disabled={savingReaction}
+        aria-disabled={savingReaction}
         onClick={() => void saveReaction(value)}
       >{label}</button>)}
     </div>

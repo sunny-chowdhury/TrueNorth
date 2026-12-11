@@ -91,6 +91,13 @@
 .today-layout > :only-child { grid-column: 1 / -1; }
 .today-layout h2 { font-size: 1.1rem; margin-bottom: 8px; }
 .today-layout ul { margin: 0; padding: 0; list-style: none; }
+.today-attention { display: grid; gap: 22px; min-width: 0; }
+.today-follow-up-list { display: grid; gap: 8px; }
+.today-follow-up-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 12px; }
+.today-follow-up-card h3 { margin-bottom: 2px; font-size: .95rem; }
+.today-follow-up-card p { margin: 0; color: var(--portal-muted); font-size: .84rem; overflow-wrap: anywhere; }
+.today-follow-up-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 9px; }
+.today-follow-up-primary { gap: 6px; font-weight: 700; }
 .today-queue { border-top: 1px solid var(--portal-border); }
 .today-queue li { border-bottom: 1px solid var(--portal-border); }
 .today-task {

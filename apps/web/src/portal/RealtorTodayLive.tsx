@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, CalendarClock, CalendarDays, ClipboardCheck, MessageSquare, Plus } from 'lucide-react';
+import { ArrowRight, CalendarClock, CalendarDays, ClipboardCheck, Heart, MessageSquare, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { dealDateLabels } from '../../../../packages/shared/src/dealWorkflow';
-import type { RealtorTodayItem, RealtorTodayState } from '../../../../packages/shared/src/realtorToday';
+import { followUpReason, type RealtorFollowUp, type RealtorTodayItem, type RealtorTodayState } from '../../../../packages/shared/src/realtorToday';
 import { RealtorFrame } from './RealtorFrame';
 import { deadlineTiming, formatDueDate, todaySchedule } from './todayItems';
 
@@ -29,7 +29,7 @@ function itemDetails(item: RealtorTodayItem) {
 }
 
 export function RealtorTodayLive({ accessToken, name }: { accessToken: string; name?: string }) {
-  const [items, setItems] = useState<RealtorTodayItem[]>();
+  const [state, setState] = useState<RealtorTodayState>();
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   useEffect(() => { document.title = 'Realtor Today | TurnNorth'; }, []);
@@ -41,14 +41,14 @@ export function RealtorTodayLive({ accessToken, name }: { accessToken: string; n
       if (pending || document.visibilityState === 'hidden') return;
       pending = true;
       try {
-        const response = await fetch('/api/v1/realtor/today', {
+        const response = await fetch('/api/v1/realtor/today?include=follow-ups', {
           cache: 'no-store', signal: controller.signal,
           headers: { Authorization: `Bearer ${accessToken}`, 'X-Active-Role': 'REALTOR' },
         });
         if (!response.ok) throw new Error('Today request failed');
-        const { items } = await response.json() as RealtorTodayState;
+        const next = await response.json() as RealtorTodayState;
         if (!controller.signal.aborted) {
-          setItems(items);
+          setState(next);
           setFailed(false);
         }
       } catch {
@@ -69,10 +69,22 @@ export function RealtorTodayLive({ accessToken, name }: { accessToken: string; n
     };
   }, [accessToken, reload]);
 
+  const items = state?.items;
+  const followUps = state?.followUps ?? [];
+  const followUpHouseholds = new Set(followUps.map(({ householdId }) => householdId));
+  const coveredTasks = new Map<string, FollowUpTask[]>();
+  for (const item of items ?? []) {
+    if (!followUpHouseholds.has(item.householdId) || (item.kind !== 'tour' && item.kind !== 'message')) continue;
+    const tasks = coveredTasks.get(item.householdId) ?? [];
+    tasks.push(item);
+    coveredTasks.set(item.householdId, tasks);
+  }
+  const taskCount = (items?.length ?? 0) + followUps.filter(({ householdId }) => !coveredTasks.has(householdId)).length;
   const now = new Date();
   const { today, tomorrow, deadlines, urgent } = todaySchedule(items ?? [], now);
   const priority = urgent[0];
-  const queue = items ? [...urgent.slice(1), ...items.filter((item) => item.kind !== 'deadline')] : [];
+  const queue = [...urgent.slice(1), ...(items ?? []).filter((item) =>
+    item.kind !== 'deadline' && !((item.kind === 'tour' || item.kind === 'message') && followUpHouseholds.has(item.householdId)))];
   const upcoming = new Map<string, typeof deadlines>();
   for (const deadline of deadlines) {
     if (deadline.dueOn < today) continue;
@@ -82,12 +94,12 @@ export function RealtorTodayLive({ accessToken, name }: { accessToken: string; n
   }
   const firstName = name?.trim().split(/\s+/)[0];
 
-  return <RealtorFrame className="today-live" count={items?.length}>
+  return <RealtorFrame className="today-live" count={taskCount}>
     <header className="workspace-masthead">
       <div>
         <p className="workspace-eyebrow">Today · {headingDate.format(now)}</p>
         <h1>{firstName ? `Welcome back, ${firstName}.` : 'Today'}</h1>
-        {Boolean(items?.length) && <p className="portal-muted">{items?.length} {items?.length === 1 ? 'item' : 'items'} to review across your buyers</p>}
+        {taskCount > 0 && <p className="portal-muted">{taskCount} {taskCount === 1 ? 'item' : 'items'} to review across your buyers</p>}
       </div>
       <Link to="/realtor/invites" className="portal-button workspace-action"><Plus size={17} aria-hidden="true" /> Invite a buyer</Link>
     </header>
@@ -96,7 +108,7 @@ export function RealtorTodayLive({ accessToken, name }: { accessToken: string; n
       <button type="button" className="portal-button" onClick={() => setReload((value) => value + 1)}>Try again</button>
     </div>}
     {!items && !failed && <p role="status">Loading your queue…</p>}
-    {items?.length === 0 && !failed && <section className="portal-panel realtor-side-card">
+    {state && taskCount === 0 && !failed && <section className="portal-panel realtor-side-card">
       <h2>You’re caught up</h2><p>Deal deadlines, tour requests, unread messages, and Get Ready checklists will appear here.</p>
     </section>}
     {priority && <section className="today-priority" aria-labelledby="today-priority-heading">
@@ -107,20 +119,27 @@ export function RealtorTodayLive({ accessToken, name }: { accessToken: string; n
       </div>
       <Link className="portal-button workspace-action" to={itemDetails(priority).link}>Open deal <ArrowRight size={16} aria-hidden="true" /></Link>
     </section>}
-    {(queue.length > 0 || upcoming.size > 0) && <div className="today-layout">
-      {queue.length > 0 && <section aria-labelledby="today-queue">
-        <h2 id="today-queue">Needs your attention</h2>
-        <ul className="today-queue">{queue.map((item) => {
-          const { detail, link, icon: Icon } = itemDetails(item);
-          return <li key={item.kind === 'deadline' ? `${link}:${item.deadlineKind}` : link}>
-            <Link to={link} className="today-task">
-              <span className={`today-task-icon${item.kind === 'deadline' ? ' today-task-icon--urgent' : ''}`}><Icon size={18} aria-hidden="true" /></span>
-              <span><strong>{item.buyerName}</strong><small>{detail}{item.kind === 'deadline' && ` · ${deadlineTiming(item.dueOn, today, tomorrow)}`}</small></span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </li>;
-        })}</ul>
-      </section>}
+    {(queue.length > 0 || followUps.length > 0 || upcoming.size > 0) && <div className="today-layout">
+      {(queue.length > 0 || followUps.length > 0) && <div className="today-attention">
+        {queue.length > 0 && <section aria-labelledby="today-queue">
+          <h2 id="today-queue">Needs your attention</h2>
+          <ul className="today-queue">{queue.map((item) => {
+            const { detail, link, icon: Icon } = itemDetails(item);
+            return <li key={item.kind === 'deadline' ? `${link}:${item.deadlineKind}` : link}>
+              <Link to={link} className="today-task">
+                <span className={`today-task-icon${item.kind === 'deadline' ? ' today-task-icon--urgent' : ''}`}><Icon size={18} aria-hidden="true" /></span>
+                <span><strong>{item.buyerName}</strong><small>{detail}{item.kind === 'deadline' && ` · ${deadlineTiming(item.dueOn, today, tomorrow)}`}</small></span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </li>;
+          })}</ul>
+        </section>}
+        {followUps.length > 0 && <section aria-labelledby="today-follow-up">
+          <h2 id="today-follow-up">Buyer follow-up</h2>
+          <ul className="today-follow-up-list">{followUps.map((signal) => <FollowUpCard key={signal.householdId}
+            signal={signal} tasks={coveredTasks.get(signal.householdId) ?? []} />)}</ul>
+        </section>}
+      </div>}
       {upcoming.size > 0 && <section className="portal-panel today-week" aria-labelledby="today-week">
         <h2 id="today-week">Week ahead</h2>
         <ul>{[...upcoming].map(([dueOn, entries]) => <li key={dueOn}>
@@ -132,4 +151,34 @@ export function RealtorTodayLive({ accessToken, name }: { accessToken: string; n
       </section>}
     </div>}
   </RealtorFrame>;
+}
+
+type FollowUpTask = Extract<RealtorTodayItem, { kind: 'tour' | 'message' }>;
+
+function FollowUpCard({ signal, tasks }: { signal: RealtorFollowUp; tasks: FollowUpTask[] }) {
+  const path = `/realtor/households/${encodeURIComponent(signal.householdId)}`;
+  const tours = tasks.filter((item) => item.kind === 'tour');
+  const hasUnread = tasks.some((item) => item.kind === 'message');
+  const showConversation = signal.recentBuyerReply || hasUnread;
+  const Icon = tours.length ? CalendarDays : showConversation ? MessageSquare : Heart;
+  const actions = [
+    ...tours.map((tour, index) => ({
+      link: itemDetails(tour).link,
+      label: tours.length === 1 ? 'Review tour request' : `Review tour request ${index + 1}`,
+    })),
+    ...(showConversation ? [{ link: path + '?view=messages', label: signal.recentBuyerReply ? 'Reply to buyer' : 'Read messages' }] : []),
+    ...(signal.recentLovedHomes ? [{ link: path + '?view=homes', label: 'Review loved homes' }] : []),
+  ];
+
+  return <li className="portal-panel today-follow-up-card">
+    <span className="today-task-icon"><Icon size={18} aria-hidden="true" /></span>
+    <div>
+      <h3>{signal.buyerName}</h3>
+      <p>{followUpReason(signal)}</p>
+      <div className="today-follow-up-actions">{actions.map(({ link, label }, index) => <Link key={link} to={link}
+        className={index === 0 ? 'portal-button today-follow-up-primary' : 'portal-text-button'}>
+        {label}{index === 0 && <ArrowRight size={15} aria-hidden="true" />}
+      </Link>)}</div>
+    </div>
+  </li>;
 }

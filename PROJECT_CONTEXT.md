@@ -38,6 +38,9 @@ TurnNorth is a workspace for Realtors and their buyers from search to close. Buy
 - `/buyer/messages` and `/realtor/messages` use the inbox and thread flow adapted from Sustain. Text and emoji, pagination, read markers, and duplicate-send protection are persisted in DynamoDB. The UI polls every 12 seconds. Conversations are derived from authorized primary pairings and are available after onboarding.
 - Same-account Households support both sides of a conversation. Message authorship, unread counts, and read receipts reflect the active Buyer or Realtor role even though both use the same account.
 - The [Chrome extension](apps/extension/README.md) signs in the Realtor with Google and accepts manual entry of a Zillow listing URL, property ID, bedrooms, bathrooms, and square footage. It allows Zillow listing URLs and lists onboarded Buyers with active pairings. The selected Household receives the property in **Homes sent to you** on Buyer Home. The dev deploy publishes a configured unpacked Chrome artifact when its Cognito client is enabled.
+- A Realtor can also open **Pipeline → Buyer → Send a home**. The web form takes a Zillow listing URL, the property address, home details, and an optional HTTPS photo URL the Realtor has permission to share. Both paths use the same pairing checks and deduplicate by property within the Household.
+- Buyer Home and the Realtor’s **Homes** tab use the supplied address and photo. The Realtor’s **Deal** tab shows a banner when the offer address matches exactly one sent home with a photo, ignoring case and spacing. Older entries may lack either field. Zillow remains the outbound listing link.
+- Buyer Home defaults to **Best matches** and offers **Newest**. Best matches uses the signed-in Buyer’s saved reactions, clearly identifiable preferred cities or ZIP codes, and bedroom and bathroom minimums. Cards explain available matches. Every sent home remains visible, and listings without a ranking difference use send time.
 - The invitation and setup flow provides the pairing for messaging and listing delivery. The legacy `apps/api/scripts/seed-preview-pairing.ts` utility remains available for older dev fixtures.
 
 ## Get Ready, reactions, and tours
@@ -54,7 +57,7 @@ These features are live on dev.
 
 1. On a Zillow listing sent to their Household, the Buyer can select **Love**, **Maybe**, or **Pass**, change the choice, or select it again to clear it. Reactions are saved per Buyer and listing. They are available during Get Ready.
 2. **Request a tour** opens once the active Household journey reaches Search & Tour or later and has a recorded agreement. A paused journey blocks new requests. Buyers can optionally include availability. The current limit is one request per listing per Household.
-3. The paired Realtor opens the tour request under **Needs your attention** on Realtor Today and chooses **Confirm a time** or **Decline**, with a written reply. The Buyer sees the resulting status and reply on the listing card. Replies and availability are in-app text. Calendar booking and external notifications are future work.
+3. The paired Realtor opens the pending tour from Realtor Today and chooses **Confirm a time** or **Decline**, with a written reply. The Buyer sees the resulting status and reply on the listing card. Replies and availability are in-app text. Calendar booking and external notifications are future work.
 
 ## Realtor Pipeline and Buyer workspace
 
@@ -68,6 +71,7 @@ Live on dev. The public walkthrough retains the sample pipeline summary.
 ## Realtor Today and tour follow-up
 
 - Signed-in Realtor Today derives the queue from current Household state. It features the earliest overdue or imminent deadline, lists incoming tour requests, unread messages, and Get Ready checklists, and groups upcoming Deal deadlines by date under Week ahead. Each item opens the relevant listing, conversation, or checklist in Buyer detail. Replying to a tour, reading a conversation, or advancing the checklist clears its item. The public walkthrough keeps the sample experience.
+- **Buyer follow-up** groups activity by active Household. Cards explain pending tours, the latest buyer reply if it is still unanswered and within seven days, and distinct sent homes with current Love reactions recorded within seven days. They link to the tour, conversation, or sent homes using the existing workspace permissions.
 - A Realtor confirmation includes the date and time plus a reply. Both portals display the confirmed time in the viewer’s local time zone. Old text-only confirmations can have a time added from the Buyer workspace.
 - After the scheduled time, the Buyer can share feedback about the home. The Realtor can see it and record a private next step. The API applies Household and role checks to these actions and leaves the private note out of Buyer responses.
 
@@ -98,8 +102,8 @@ All paths below are relative to `/api/v1`.
 | Invitations | `GET/POST /households/invites`, `POST /households/invites/:inviteId/resend`, `GET /households/invites/:inviteId/household`, `GET /invites/:token`, `POST /invites/:token/accept` |
 | Buyer setup | `GET /buyer/household`, `PATCH /buyer/household/onboarding`, `GET /journey/template` |
 | Messaging | `GET /threads`, `GET/POST /threads/:id/messages`, `POST /threads/:id/read` |
-| Zillow | `GET /extension/buyers`, `POST /extension/listings`, `GET /buyer/feed` |
-| Realtor Today | `GET /realtor/today` |
+| Zillow | `GET /extension/buyers`, `POST /extension/listings`, `POST /realtor/listings`, `GET /buyer/feed` |
+| Realtor Today | `GET /realtor/today`, with optional `include=follow-ups` |
 | Realtor Pipeline | `GET /realtor/pipeline`, `GET /realtor/households/:householdId`, `GET /realtor/households/:householdId/tours`, `GET /threads/:id` |
 | Readiness | `GET /buyer/households/:householdId/readiness`, `GET/PATCH /realtor/households/:householdId/readiness` |
 | Reactions and tours | `GET /households/:householdId/listing-actions`, `PUT /households/:householdId/feed/:listingId/reaction`, `POST /households/:householdId/feed/:listingId/tour`, `GET /realtor/tours`, `PATCH /realtor/tours/:householdId/:listingId`, `PUT /households/:householdId/feed/:listingId/tour/feedback`, `PUT /realtor/tours/:householdId/:listingId/next-step` |

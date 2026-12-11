@@ -15,6 +15,7 @@ export interface MessageThread {
   unreadCount: number;
   lastMessageAt?: string;
   lastMessagePreview?: string;
+  latestBuyerReply?: boolean;
 }
 
 export interface ThreadMessage {
