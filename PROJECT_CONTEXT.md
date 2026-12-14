@@ -13,9 +13,11 @@ TurnNorth is a workspace for Realtors and their buyers from search to close. Buy
 
 ## Release status
 
+Dev’s public hostname is [turnnorth.cloudninjapants.com](https://turnnorth.cloudninjapants.com/). Squarespace hosts its DNS records. An AWS Certificate Manager certificate in us-east-1 secures the CloudFront alias. The original CloudFront URL still works with existing invitations and sign-in links. The [First Look walkthrough](https://turnnorth.cloudninjapants.com/first-look-8f4c2d/index.html) uses fictional demo data and is available by direct link.
+
 | Environment | What is available |
 | --- | --- |
-| [AWS dev preview](https://d3291i4f4cvj53.cloudfront.net/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, scheduled tour follow-up, the first Deal workflow, the refreshed Realtor workspace, manual listing sharing with addresses and approved photos, Buyer follow-up, and Best matches. The live API reports commit `6f440cd`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/48856277227) |
+| [AWS dev preview](https://turnnorth.cloudninjapants.com/) | Marketing and Google sign-in, both portal landing pages, Buyer invitations and onboarding, same-account role switching and self-invites, messaging, manual Zillow listing delivery, Get Ready checklist and journey transition, Buyer reactions and tour requests, Realtor replies, the live Pipeline board, Buyer workspaces, the live Realtor Today queue, scheduled tour follow-up, the first Deal workflow, the refreshed Realtor workspace, manual listing sharing with addresses and approved photos, Buyer follow-up, Best matches, and the shared Under Contract checklist. The live API reports commit `31b0e8a`. [Deployment run](https://github.com/sunny-chowdhury/TrueNorth/actions/runs/49384825959) |
 | GitHub Actions | Dispatch `Deploy` on `codex/marketing-and-login` for dev. Deployments from `main` can promote to the gated demo environment. Use `/health` through CloudFront to confirm the active API commit. [Deploy runs](https://github.com/sunny-chowdhury/TrueNorth/actions/workflows/deploy.yml) |
 
 ## Marketing, sign-in, and portal entry

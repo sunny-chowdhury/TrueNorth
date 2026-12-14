@@ -4,34 +4,135 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="description" content="A first look at TurnNorth, from home search to closing.">
-  <meta property="og:title" content="A first look at TurnNorth">
-  <meta property="og:description" content="Three screens from the buyer and Realtor experience.">
-  <title>A first look at TurnNorth</title>
+  <meta name="description" content="A first look at TurnNorth’s connected Realtor and buyer workspaces, from the first listing to closing.">
+  <meta property="og:title" content="TurnNorth | A first look">
+  <meta property="og:description" content="See how Realtors share homes, prioritize follow-ups, and guide buyers through the deal.">
+  <title>TurnNorth | A first look</title>
   <link rel="stylesheet" href="./walkthrough.css">
 </head>
 <body>
-  <header>
+  <a href="#realtors" class="skip-link">Skip to the walkthrough</a>
+  <header class="masthead">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="TurnNorth home">TURN<strong>NORTH</strong></a>
-      <h1>From the first home<br> to the final handoff.</h1>
-      <p>A first look at how TurnNorth helps Realtors and buyers keep a home purchase moving.</p>
+      <div class="topline">
+        <a class="brand" href="/" aria-label="TurnNorth home">TURN<strong>NORTH</strong></a>
+        <span class="eyebrow">Product first look</span>
+      </div>
+      <div class="hero">
+        <div>
+          <h1>Move every buyer toward closing.</h1>
+          <p>TurnNorth connects the Realtor’s pipeline to the buyer’s next step. Share homes, see who needs attention, and keep both sides on the same page once an offer is accepted.</p>
+          <nav aria-label="Walkthrough">
+            <a class="hero-link hero-link--primary" href="#realtors">Realtor workspace <span aria-hidden="true">↓</span></a>
+            <a class="hero-link" href="#buyers">Buyer workspace <span aria-hidden="true">↓</span></a>
+          </nav>
+        </div>
+        <figure class="hero-figure">
+          <a class="screen" href="./realtor-today.jpg" aria-label="Open full-size Realtor Today screenshot">
+            <img src="./realtor-today.jpg" width="1280" height="375" alt="The TurnNorth Realtor Today screen with a tour request, a recent buyer reply, two loved homes and an upcoming financing deadline." fetchpriority="high">
+          </a>
+          <figcaption><strong>Realtor Today</strong> Follow-ups and deadlines in one place.</figcaption>
+        </figure>
+      </div>
     </div>
   </header>
+
   <main class="wrap">
-    <section>
-      <div class="section-copy"><p class="label">Realtor Today</p><h2>Know who needs you next.</h2><p>See deadlines and buyer activity together. Open a tour request, reply to a buyer, or review the homes they loved.</p></div>
-      <figure><a href="./realtor-today.jpg" aria-label="View full-size Realtor Today screenshot"><img src="./realtor-today.jpg" width="1280" height="375" alt="Realtor Today dashboard with buyer follow-up and a week-ahead financing deadline."></a></figure>
+    <section class="chapter" id="realtors" aria-labelledby="realtor-title">
+      <div class="section-intro">
+        <p class="eyebrow">Realtor workspace</p>
+        <h2 id="realtor-title">Start with the buyers who need you.</h2>
+        <p><strong>Today</strong> uses activity and deadline rules to highlight pending tours, unanswered messages, recently loved homes, and dates coming due. Each follow-up explains why it surfaced and takes the Realtor straight to the task.</p>
+      </div>
+
+      <div class="split split--realtor">
+        <article class="feature">
+          <h3>See where every buyer stands.</h3>
+          <p>The <strong>Pipeline</strong> groups households by stage, from setup and tours through offers and closing. Open a buyer’s card to see their homes, deal, documents, and messages.</p>
+          <figure>
+            <a class="screen" href="./realtor-pipeline.jpg" aria-label="Open full-size Realtor Pipeline screenshot">
+              <img src="./realtor-pipeline.jpg" width="1280" height="415" alt="Realtor Pipeline with buyer cards organized across seven purchase stages." loading="lazy">
+            </a>
+          </figure>
+        </article>
+        <article class="feature feature--send">
+          <div>
+            <h3>Send a home from the buyer’s profile.</h3>
+            <p>Paste a listing link, add the address and home details, and share it directly to the buyer’s feed. If you have an approved photo, include it with the listing.</p>
+          </div>
+          <figure>
+            <a class="screen" href="./send-home.jpg" aria-label="Open full-size Send a home screenshot">
+              <img src="./send-home.jpg" width="560" height="520" alt="TurnNorth’s Send a home form with a listing URL, address, home details, and an optional photo." loading="lazy">
+            </a>
+          </figure>
+        </article>
+      </div>
+
+      <article class="shared">
+        <div>
+          <p class="eyebrow">Shared messaging</p>
+          <h3>Pick up the conversation in TurnNorth.</h3>
+          <p>Realtors can reply from their inbox or a buyer’s profile. Buyers can message their Realtor from Home. Tour questions, updates, and follow-ups stay in the same conversation.</p>
+        </div>
+        <figure>
+          <a class="screen" href="./messages.jpg" aria-label="Open full-size messaging screenshot">
+            <img src="./messages.jpg" width="1280" height="659" alt="TurnNorth messaging inbox and an open conversation about a Saturday home tour." loading="lazy">
+          </a>
+        </figure>
+      </article>
     </section>
-    <section>
-      <div class="section-copy"><p class="label">Buyer Home</p><h2>Give buyers a shortlist they can act on.</h2><p>Send homes straight from a buyer’s profile. Buyers can see why a home matches their preferences, react to it, and request a tour.</p></div>
-      <figure><a href="./buyer-home.jpg" aria-label="View full-size Buyer Home screenshot"><img src="./buyer-home.jpg" alt="Buyer Home with a photo-led Best matches listing, reaction buttons, and tour controls." loading="lazy"></a></figure>
+
+    <section class="chapter" id="buyers" aria-labelledby="buyer-title">
+      <div class="section-intro">
+        <p class="eyebrow">Buyer workspace</p>
+        <h2 id="buyer-title">See what’s next as soon as you sign in.</h2>
+        <p>The journey sits at the top of Buyer Home. Buyers can see their current stage, what’s coming up, and which documents they’ll need to sign or provide.</p>
+      </div>
+
+      <figure class="journey">
+        <a class="screen" href="./buyer-journey.jpg" aria-label="Open full-size Buyer Home journey screenshot">
+          <img src="./buyer-journey.jpg" width="1280" height="521" alt="Buyer Home with a seven-stage journey and a Get Ready checklist showing an externally signed Buyer Agency Agreement." loading="lazy">
+        </a>
+        <figcaption>The Realtor records the Buyer Agency Agreement after it’s signed externally, so the buyer can see when that step is complete.</figcaption>
+      </figure>
+
+      <article class="ranked">
+        <div>
+          <p class="eyebrow">Best matches</p>
+          <h3>Give buyers a shortlist they can act on.</h3>
+          <p>Buyers can choose <strong>Love, Maybe, or Pass</strong> and request a tour. Best matches ranks homes their Realtor sent using preferred areas, bed and bath minimums, and reactions. Each matched listing explains why it fits.</p>
+          <p><strong>Newest</strong> shows the same homes in the order they arrived. The Realtor can see listing reactions and use them to follow up.</p>
+        </div>
+        <figure>
+          <a class="screen" href="./buyer-home.jpg" aria-label="Open full-size buyer Best matches screenshot">
+            <img src="./buyer-home.jpg" width="910" height="521" alt="Buyer listing feed showing Best matches, Newest, reasons a home fits, reactions, and a Request a tour action." loading="lazy">
+          </a>
+        </figure>
+      </article>
     </section>
-    <section>
-      <div class="section-copy"><p class="label">Under contract</p><h2>Make the next deadline clear.</h2><p>Once an offer is accepted, existing inspection, financing, and closing dates become a shared checklist. Both sides can see who owns each step and what’s done.</p></div>
-      <figure><a href="./deal-checklist.jpg" aria-label="View full-size Deal checklist screenshot"><img src="./deal-checklist.jpg" width="1280" height="970" alt="Accepted offer showing the Under Contract checklist, due dates, and task owners." loading="lazy"></a></figure>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <div>
+        <p class="eyebrow">Under contract</p>
+        <h2 id="closing-title">Share one checklist after the offer.</h2>
+        <p>When an offer is accepted, its inspection, financing, and closing dates become a shared checklist. Both sides can see who owns each task and what’s complete. Realtors can mark tasks done or reopen them as the deal changes.</p>
+      </div>
+      <figure>
+        <a class="screen" href="./deal-checklist.jpg" aria-label="Open full-size Deal checklist screenshot">
+          <img src="./deal-checklist.jpg" width="1280" height="970" alt="An accepted offer with an inspection, financing, and closing checklist, assigned owners, due dates, and completion controls." loading="lazy">
+        </a>
+      </figure>
+    </section>
+
+    <section class="invitation" aria-labelledby="invitation-title">
+      <h2 id="invitation-title">Which workflow would you try first?</h2>
+      <p>I’d love to show you a deal end to end and hear where this could save your team the most time.</p>
     </section>
   </main>
-  <footer class="wrap"><p>Screenshots show fictional demo data.</p><a href="/">Visit TurnNorth →</a></footer>
+
+  <footer class="wrap footer">
+    <p>Screenshots show fictional demo data.</p>
+    <a href="/">Open TurnNorth <span aria-hidden="true">↗</span></a>
+  </footer>
 </body>
 </html>
