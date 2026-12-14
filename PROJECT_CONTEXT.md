@@ -79,7 +79,8 @@ Live on dev. The public walkthrough retains the sample pipeline summary.
 
 - **TurnNorth** is the product name across the marketing site, Buyer and Realtor portals, invite emails, docs, and Chrome extension. The npm workspaces use `@turnnorth/*`. Existing AWS physical resource names, Cognito scopes, Chrome extension ID, and browser session identifiers retain their previous values for compatibility.
 - In **Pipeline → Buyer → Deal**, choose **Make an offer** once the Household reaches Search & Tour. Enter the address, optional amount, and key dates. The app advances the Household to Make an Offer when an offer starts and to Under Contract when it is accepted. A lost offer returns the Household to Search & Tour and stays in offer history. Signing takes place externally.
-- Today shows overdue and upcoming Deal dates within seven days. Each deadline links directly to that buyer’s Deal tab. Buyer Home shows active offer status and dates.
+- On an accepted offer, the inspection, financing, and closing dates become shared tasks. They default to Buyer, Lender, and Title ownership. The Realtor can change the owner, mark a task complete, or reopen it on the Deal tab. Buyer Home shows the same checklist. The task uses the date already saved on the deal.
+- Today shows outstanding overdue Deal tasks and those due within seven days, plus applicable offer expirations. Each item links directly to the buyer’s Deal tab. Completing a task clears its deadline from Today. Reopening it restores the deadline if it falls in the same Today window.
 - The dev-only `apps/api/scripts/seed-demo-buyers.ts --dev --apply <realtor-email>` seeder creates ten fictional, clearly labeled buyer Households for one existing Realtor. It includes sample readiness states, preferences, messages, listing reactions, tour requests and feedback, offers, and deadlines. Fixture identities use example.test addresses and do not have Google logins.
 
 ## Implementation map

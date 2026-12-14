@@ -79,7 +79,7 @@ resource "aws_s3_bucket_cors_configuration" "uploads" {
   cors_rule {
     allowed_headers = ["*"]
     allowed_methods = ["POST", "PUT", "GET"]
-    allowed_origins = [local.app_url, "http://localhost:5173"]
+    allowed_origins = local.web_origins
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
   }

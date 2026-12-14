@@ -51,6 +51,7 @@ locals {
 }
 
 resource "aws_cloudfront_distribution" "main" {
+  aliases             = var.app_hostname == "" ? [] : [var.app_hostname]
   enabled             = true
   is_ipv6_enabled     = true
   comment             = "${local.name} web + api"
@@ -119,8 +120,17 @@ resource "aws_cloudfront_distribution" "main" {
     }
   }
 
-  # CloudFront URL for now; custom domain + ACM cert later.
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = var.app_hostname == ""
+    acm_certificate_arn            = var.app_hostname == "" ? null : var.app_certificate_arn
+    ssl_support_method             = var.app_hostname == "" ? null : "sni-only"
+    minimum_protocol_version       = var.app_hostname == "" ? null : "TLSv1.2_2021"
+  }
+
+  lifecycle {
+    precondition {
+      condition     = var.app_hostname == "" || var.app_certificate_arn != ""
+      error_message = "Set an issued ACM certificate when enabling the custom hostname."
+    }
   }
 }

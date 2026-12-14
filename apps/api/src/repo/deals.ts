@@ -1,7 +1,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, TransactWriteCommand, type TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
 import {
-  DEFAULT_TEMPLATE, keys, prefixes, LOST_DEAL_STATUSES, dealDateKinds, nextTransition, offerStatusChoices, stageOrder,
+  DEFAULT_TEMPLATE, keys, prefixes, LOST_DEAL_STATUSES, dealDateKinds, dealTaskKinds, dealTasks, nextTransition, offerStatusChoices, stageOrder,
   StartOffer, UpdateOffer, type DealDateKind, type DealDeadline, type DealWorkspace, type Key, type OfferDeal, type StageKey,
 } from '@turnnorth/shared';
 import { ConflictError, NotFoundError } from '../utils/errors';
@@ -16,13 +16,14 @@ const isFinished = (deal: OfferDeal) => LOST_DEAL_STATUSES.includes(deal.status)
 const isConflict = (error: unknown) => error instanceof Error
   && ['TransactionCanceledException', 'TransactionConflictException'].includes(error.name);
 
-function dto({ householdId, dealId, propertyAddress, offerPrice, dates, status, version, createdAt, updatedAt }: StoredDeal): OfferDeal {
-  return { householdId, dealId, propertyAddress, offerPrice, dates, status, version, createdAt, updatedAt };
+function dto({ householdId, dealId, propertyAddress, offerPrice, dates, status, version, createdAt, updatedAt, taskProgress }: StoredDeal): OfferDeal {
+  return { householdId, dealId, propertyAddress, offerPrice, dates, status, version, createdAt, updatedAt, taskProgress };
 }
 
 function relevantDeadline(deal: OfferDeal, kind: DealDateKind) {
   if (isFinished(deal)) return undefined;
   if (deal.status === 'accepted' ? kind === 'offer_expiration' : kind !== 'offer_expiration') return undefined;
+  if (kind !== 'offer_expiration' && deal.taskProgress?.[kind]?.completedAt) return undefined;
   return deal.dates[kind];
 }
 
@@ -159,7 +160,28 @@ export function createDynamoDealRepository({ tableName, client, now = () => new 
     const at = timestamp(journey, existing);
     const deal: StoredDeal = { ...existing, status, dates: input.dates ?? existing.dates,
       offerPrice: input.offerPrice === undefined ? existing.offerPrice : input.offerPrice, updatedAt: at, version: existing.version + 1 };
-    if (deal.status === existing.status && deal.offerPrice === existing.offerPrice
+    let taskChanged = false;
+    if (input.task) {
+      const { kind, owner, completed } = input.task;
+      const task = dealTasks(deal).find((task) => task.kind === kind);
+      if (existing.status !== 'accepted' || deal.status !== 'accepted' || !task) {
+        throw new ConflictError('This task requires a date on the active accepted offer.');
+      }
+      taskChanged = (owner !== undefined && owner !== task.owner) || (completed !== undefined && completed !== task.completed);
+      if (taskChanged) {
+        const progress = { ...deal.taskProgress?.[kind] };
+        if (owner !== undefined) progress.owner = owner;
+        if (completed === true) progress.completedAt ??= at;
+        if (completed === false) delete progress.completedAt;
+        deal.taskProgress = { ...deal.taskProgress, [kind]: progress };
+      }
+    }
+    if (deal.taskProgress && dealTaskKinds.some((kind) => !deal.dates[kind] && deal.taskProgress?.[kind])) {
+      const progress = { ...deal.taskProgress };
+      for (const kind of dealTaskKinds) if (!deal.dates[kind]) delete progress[kind];
+      deal.taskProgress = progress;
+    }
+    if (!taskChanged && deal.status === existing.status && deal.offerPrice === existing.offerPrice
       && dealDateKinds.every((kind) => deal.dates[kind] === existing.dates[kind])) {
       return { stage: journey.stage, deal: dto(existing) };
     }

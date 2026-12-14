@@ -85,3 +85,13 @@ variable "invite_ses_identity" {
   type        = string
   default     = ""
 }
+
+variable "app_hostname" {
+  type    = string
+  default = ""
+}
+
+variable "app_certificate_arn" {
+  type    = string
+  default = ""
+}

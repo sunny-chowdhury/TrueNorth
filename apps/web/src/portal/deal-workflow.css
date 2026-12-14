@@ -16,3 +16,15 @@
 .offer-form input, .offer-form select { min-width: 0; width: 100%; font: inherit; color: var(--portal-navy); background: var(--portal-paper, #fff); border: 1px solid var(--portal-border); padding: 8px; border-radius: 6px; font-weight: 400; }
 .offer-date-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; }
 .offer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.deal-checklist { display: grid; gap: 8px; margin-block: 4px; }
+.deal-checklist h3 { font-size: 1rem; }
+.deal-checklist ul { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.deal-checklist li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 9px 0; border-top: 1px solid var(--portal-border); }
+.deal-checklist li > div:first-child { min-width: min(125px, 100%); }
+.deal-checklist p { font-size: .83rem; }
+.deal-task-owner { display: flex; align-items: center; gap: 7px; font-size: .83rem; }
+.deal-task-owner select { font: inherit; color: inherit; background: var(--portal-panel); border: 1px solid var(--portal-border); border-radius: 6px; padding: 5px; min-height: 40px; }
+.deal-task-state { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deal-task-pending { color: var(--portal-muted); font-size: .83rem; }
+.offer-buyer .deal-checklist li { display: grid; gap: 4px; }
+.offer-buyer .deal-task-state { justify-self: start; }

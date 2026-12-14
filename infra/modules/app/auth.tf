@@ -65,8 +65,8 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_flows                  = ["code"]
   allowed_oauth_scopes                 = ["openid", "email", "profile"]
   supported_identity_providers         = local.google_on ? ["Google"] : ["COGNITO"]
-  callback_urls                        = ["${local.app_url}/auth/callback", "http://localhost:5173/auth/callback"]
-  logout_urls                          = [local.app_url, "http://localhost:5173"]
+  callback_urls                        = [for origin in local.web_origins : "${origin}/auth/callback"]
+  logout_urls                          = local.web_origins
   explicit_auth_flows                  = ["ALLOW_USER_SRP_AUTH"]
 
   access_token_validity  = 15
@@ -142,6 +142,6 @@ resource "aws_secretsmanager_secret_version" "cognito_web" {
   secret_string = jsonencode({
     clientId     = aws_cognito_user_pool_client.web.id
     clientSecret = aws_cognito_user_pool_client.web.client_secret
-    appOrigin    = local.app_url
+    appOrigin    = local.default_app_url
   })
 }

@@ -38,7 +38,7 @@ const app = createApp({
   zillowFeed: createDynamoZillowFeedRepo({ tableName: mainTable }),
   householdOnboarding: {
     repo: createDynamoHouseholdOnboardingRepo({ tableName: mainTable }),
-    origin: process.env.APP_ORIGIN || 'http://localhost:5173',
+    origin: process.env.ALTERNATE_APP_ORIGIN || process.env.APP_ORIGIN || 'http://localhost:5173',
     sendInvite: process.env.INVITE_FROM_EMAIL ? createSesInviteMailer(process.env.INVITE_FROM_EMAIL) : undefined,
   },
   session: isSessionConfigured ? {
@@ -47,6 +47,7 @@ const app = createApp({
     clientSecret: required('COGNITO_CLIENT_SECRET'),
     domain: required('COGNITO_DOMAIN'),
     origin: required('APP_ORIGIN'),
+    alternateOrigin: process.env.ALTERNATE_APP_ORIGIN || undefined,
   } : undefined,
   version: process.env.APP_VERSION,
   minExtensionVersion: process.env.MIN_EXTENSION_VERSION,

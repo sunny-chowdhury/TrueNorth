@@ -4,6 +4,7 @@ import { createApp } from '../src/app';
 import { UserRecord } from '../src/repo/users';
 
 const origin = 'https://preview.example.test';
+const alternateOrigin = 'https://turnnorth.example.test';
 const nonce = 'n'.repeat(43);
 const login = {
   code: 'authorization-code', redirectUri: `${origin}/auth/callback`, codeVerifier: 'a'.repeat(43), nonce,
@@ -33,7 +34,7 @@ function setup(existing: UserRecord | null = null) {
     verify: async () => ({ sub: realtor.cognitoSub, token_use: 'access', client_id: 'web-client' }),
     users: { findByCognitoSub: async () => currentUser, createFromIdToken, enablePortalRole },
     session: {
-      origin, clientId: 'web-client', clientSecret: 'test-secret', domain: 'auth.example.test',
+      origin, alternateOrigin, clientId: 'web-client', clientSecret: 'test-secret', domain: 'auth.example.test',
       issuer: 'https://issuer.example.test', request: provider, verifyIdentity,
     },
   });
@@ -102,6 +103,14 @@ describe('web sign-in session', () => {
     await post('google').set('Origin', 'https://other.example.test').send(login).expect(403);
     await post('google').send({ ...login, redirectUri: 'https://other.example.test/auth/callback' }).expect(401);
     expect(provider).not.toHaveBeenCalled();
+  });
+
+  it('accepts the configured alternate host with its own callback', async () => {
+    const { post, provider } = setup();
+    await post('google').set('Origin', alternateOrigin)
+      .send({ ...login, redirectUri: `${alternateOrigin}/auth/callback` }).expect(200);
+    await post('google').set('Origin', alternateOrigin).send(login).expect(401);
+    expect(provider).toHaveBeenCalledTimes(1);
   });
 
   it('rotates the refresh cookie, then revokes and clears it at sign-out', async () => {

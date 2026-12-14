@@ -63,11 +63,23 @@ variable "invite_ses_identity" {
   default = ""
 }
 
+variable "app_hostname" {
+  type    = string
+  default = ""
+}
+
+variable "app_certificate_arn" {
+  type    = string
+  default = ""
+}
+
 module "app" {
   source                 = "../../modules/app"
   environment            = "dev"
   api_image              = var.api_image
   app_version            = var.app_version
+  app_hostname           = var.app_hostname
+  app_certificate_arn    = var.app_certificate_arn
   google_client_id       = var.google_client_id
   google_client_secret   = var.google_client_secret
   alert_email            = var.alert_email

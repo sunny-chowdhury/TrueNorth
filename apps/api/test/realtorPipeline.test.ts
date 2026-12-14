@@ -148,6 +148,7 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
     expect(body.items).toMatchObject([{ kind: 'deadline', householdId, deadlineKind: 'offer_expiration', dueOn: nextDay(1) }]);
   });
   const currentOffer = offers + '/' + created.deal.dealId;
+  await agent(api.patch(currentOffer)).send({ version: 1, task: { kind: 'inspection', completed: true } }).expect(409);
   await agent(api.patch(currentOffer)).send({ version: 1, status: 'submitted' }).expect(200);
   await agent(api.patch(currentOffer)).send({ version: 1, status: 'accepted' }).expect(409);
   await agent(api.patch(currentOffer)).send({ version: 2, status: 'accepted',
@@ -161,7 +162,33 @@ it('continuously reflects the active Realtor Household, checklist, sent listings
     expect(body.items).toMatchObject([{ kind: 'deadline', deadlineKind: 'inspection', dueOn: nextDay(2) }]);
     expect(body.items).toHaveLength(1);
   });
-  await agent(api.patch(currentOffer)).send({ version: 3, status: 'cancelled' }).expect(200).expect(({ body }) => {
+  const buyerDeals = `/api/v1/buyer/households/${householdId}/deals`;
+  const complete = { version: 3, task: { kind: 'inspection', completed: true, owner: 'Realtor' } };
+  await agent(api.patch(currentOffer), outsider.cognitoSub).send(complete).expect(404);
+  await api.patch(currentOffer).auth(buyer.cognitoSub, { type: 'bearer' }).send(complete).expect(403);
+  await agent(api.patch(currentOffer)).send(complete).expect(200).expect(({ body }) => {
+    expect(body.deal).toMatchObject({ version: 4, taskProgress: {
+      inspection: { owner: 'Realtor', completedAt: expect.any(String) },
+    } });
+  });
+  await agent(api.patch(currentOffer)).send(complete).expect(409);
+  await api.get(buyerDeals).auth(buyer.cognitoSub, { type: 'bearer' }).expect(200).expect(({ body }) => {
+    expect(body.activeDeal).toMatchObject({ dates: { inspection: nextDay(2) }, taskProgress: {
+      inspection: { owner: 'Realtor', completedAt: expect.any(String) },
+    } });
+  });
+  await agent(api.get(today)).expect(200, { items: [] });
+  await agent(api.patch(currentOffer)).send({ version: 4,
+    dates: { inspection: nextDay(3), financing: nextDay(10), closing: nextDay(28) } }).expect(200);
+  await agent(api.get(today)).expect(200, { items: [] });
+  await agent(api.patch(currentOffer)).send({ version: 5, task: { kind: 'inspection', completed: false } })
+    .expect(200).expect(({ body }) => {
+      expect(body.deal.taskProgress).toEqual({ inspection: { owner: 'Realtor' } });
+    });
+  await agent(api.get(today)).expect(200).expect(({ body }) => {
+    expect(body.items).toMatchObject([{ kind: 'deadline', deadlineKind: 'inspection', dueOn: nextDay(3) }]);
+  });
+  await agent(api.patch(currentOffer)).send({ version: 6, status: 'cancelled' }).expect(200).expect(({ body }) => {
     expect(body.stage).toBe('search_tour');
   });
   await agent(api.get(today)).expect(200, { items: [] });

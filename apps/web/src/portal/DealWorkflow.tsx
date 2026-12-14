@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  dealDateKinds, dealDateLabels, dealStatusLabels, offerStatusChoices,
+  dealDateKinds, dealDateLabels, dealStatusLabels, dealTaskLabels, dealTaskOwners, dealTasks, offerStatusChoices,
   type DealDateKind, type DealWorkspace, type OfferDeal, type StartOffer, type UpdateOffer,
 } from '../../../../packages/shared/src/dealWorkflow';
 import type { StageKey } from '../../../../packages/shared/src/journey/template';
@@ -56,38 +56,77 @@ function useDeals(accessToken: string, householdId: string, role: PortalRole) {
     document.addEventListener('visibilitychange', load);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', load); };
   }, [accessToken, householdId, role, reload]);
-  return { state, error, refresh: () => setReload((value) => value + 1) };
+  return { state, setState, error, refresh: () => setReload((value) => value + 1) };
 }
 
-function DealDetails({ deal }: { deal: OfferDeal }) {
+function DealDetails({ deal, showTasks = false }: { deal: OfferDeal; showTasks?: boolean }) {
   const dates = dealDateKinds.filter((kind) => deal.dates[kind]);
   return <>
     <div className="offer-summary"><strong>{deal.propertyAddress}</strong><span className="offer-status">{dealStatusLabels[deal.status]}</span></div>
     {deal.offerPrice && <p>Offer amount {money.format(deal.offerPrice)}</p>}
-    {dates.length > 0 && <dl className="offer-dates">
+    {!showTasks && dates.length > 0 && <dl className="offer-dates">
       {dates.map((kind) => <div key={kind}><dt>{dealDateLabels[kind]}</dt>
         <dd><time dateTime={deal.dates[kind]}>{formatDate(deal.dates[kind]!)}</time></dd></div>)}
     </dl>}
   </>;
 }
 
+type TaskUpdate = NonNullable<UpdateOffer['task']>;
+
+function DealChecklist({ deal, onChange, saving }: {
+  deal: OfferDeal; onChange?: (task: TaskUpdate) => void; saving?: boolean;
+}) {
+  const tasks = dealTasks(deal);
+  if (tasks.length === 0) return <p className="portal-muted">Inspection, financing, and closing tasks appear once their dates are set.</p>;
+  return <section className="deal-checklist" aria-label="Under contract checklist">
+    <h3>Under contract checklist</h3>
+    <ul>{tasks.map(({ kind, owner, dueOn, completed }) => <li key={kind}>
+      <div>
+        <strong>{dealTaskLabels[kind]}</strong>
+        <p className="portal-muted">Due <time dateTime={dueOn}>{formatDate(dueOn)}</time></p>
+      </div>
+      {onChange ? <label className="deal-task-owner">Owner
+        <select value={owner} aria-label={`${dealTaskLabels[kind]} owner`} disabled={saving}
+          onChange={(event) => {
+            const selected = dealTaskOwners.find((option) => option === event.target.value);
+            if (selected) onChange({ kind, owner: selected });
+          }}>
+          {dealTaskOwners.map((option) => <option key={option}>{option}</option>)}
+        </select>
+      </label> : <p className="portal-muted">Owner · {owner}</p>}
+      <div className="deal-task-state">
+        <span className={completed ? 'offer-status' : 'deal-task-pending'}>{completed ? 'Complete' : 'To do'}</span>
+        {onChange && <button type="button" className="portal-button" disabled={saving}
+          aria-label={completed ? `Reopen ${dealTaskLabels[kind]}` : `Mark ${dealTaskLabels[kind]} complete`}
+          onClick={() => onChange({ kind, completed: !completed })}>{completed ? 'Reopen' : 'Mark complete'}</button>}
+      </div>
+    </li>)}</ul>
+  </section>;
+}
+
 export function BuyerDealSummary({ accessToken, householdId }: { accessToken: string; householdId: string }) {
   const { state } = useDeals(accessToken, householdId, 'buyer');
   const deal = state?.activeDeal;
   if (!deal) return null;
-  return <section className="portal-panel offer-panel offer-buyer" aria-label="Your offer">
-    <h2>Your offer</h2>
-    <DealDetails deal={deal} />
+  const underContract = deal.status === 'accepted';
+  return <section className="portal-panel offer-panel offer-buyer" aria-label={underContract ? 'Your deal' : 'Your offer'}>
+    <h2>{underContract ? 'Your deal' : 'Your offer'}</h2>
+    <DealDetails deal={deal} showTasks={underContract} />
+    {underContract && <DealChecklist deal={deal} />}
   </section>;
 }
 
 export function RealtorDealWorkspace({ accessToken, householdId, paused, listings, onStage }: {
   accessToken: string; householdId: string; paused: boolean; listings: RealtorBuyerWorkspace['listings']; onStage: (stage: StageKey | null) => void;
 }) {
-  const { state, error, refresh } = useDeals(accessToken, householdId, 'realtor');
+  const { state, setState, error, refresh } = useDeals(accessToken, householdId, 'realtor');
   const [editor, setEditor] = useState<'start' | 'edit'>();
   const [current, setCurrent] = useState<OfferDeal>();
   const [saved, setSaved] = useState(false);
+  const [taskSaving, setTaskSaving] = useState(false);
+  const [taskError, setTaskError] = useState('');
+  const [taskStatus, setTaskStatus] = useState('');
+  const taskPending = useRef(false);
   const active = state?.activeDeal;
   const displayed = current && (!active || current.version > active.version) ? current : active;
 
@@ -96,7 +135,32 @@ export function RealtorDealWorkspace({ accessToken, householdId, paused, listing
     && normalize(listing.address) === normalize(displayed.propertyAddress)) : [];
   const photoUrl = matchingHomes.length === 1 ? matchingHomes[0]?.listing.photoUrl : undefined;
 
+  async function changeTask(task: TaskUpdate) {
+    if (!displayed || taskPending.current) return;
+    taskPending.current = true;
+    setTaskSaving(true);
+    setTaskError('');
+    setTaskStatus('');
+    try {
+      const input: UpdateOffer = { version: displayed.version, task };
+      const { deal } = await request<{ deal: OfferDeal }>(accessToken, householdId, 'realtor',
+        { method: 'PATCH', body: JSON.stringify(input) }, displayed.dealId);
+      setState((previous) => previous?.activeDeal?.dealId === deal.dealId ? { ...previous, activeDeal: deal } : previous);
+      refresh();
+      setTaskStatus(task.completed === true ? `${dealTaskLabels[task.kind]} marked complete.`
+        : task.completed === false ? `${dealTaskLabels[task.kind]} reopened.` : `${dealTaskLabels[task.kind]} owner updated.`);
+    } catch (error) {
+      setTaskError(error instanceof Error ? error.message : 'We couldn’t update this task.');
+      refresh();
+    } finally {
+      taskPending.current = false;
+      setTaskSaving(false);
+    }
+  }
+
   async function save(payload: StartOffer | UpdateOffer) {
+    setTaskStatus('');
+    setTaskError('');
     const result = await request<{ deal: OfferDeal; stage: StageKey | null }>(accessToken, householdId, 'realtor',
       { method: editor === 'start' ? 'POST' : 'PATCH', body: JSON.stringify(payload) }, editor === 'edit' ? displayed?.dealId : undefined);
     // Re-read the active lock after a status change before showing another edit action.
@@ -113,15 +177,18 @@ export function RealtorDealWorkspace({ accessToken, householdId, paused, listing
     {error && <p role="alert">{error} <button type="button" className="portal-text-button" onClick={refresh}>Try again</button></p>}
     {!state && !error && <p role="status">Loading deal…</p>}
     {saved && <p role="status">Offer saved.</p>}
+    {taskStatus && <p role="status">{taskStatus}</p>}
+    {taskError && <p role="alert">{taskError}</p>}
     {displayed && <>
       {photoUrl && <ListingPhoto key={photoUrl} src={photoUrl} className="offer-banner" />}
-      <DealDetails deal={displayed} />
+      <DealDetails deal={displayed} showTasks={displayed.status === 'accepted'} />
+      {displayed.status === 'accepted' && <DealChecklist deal={displayed} onChange={paused ? undefined : changeTask} saving={taskSaving} />}
     </>}
     {state && !displayed && <p>{state.canStartOffer ? 'There’s no active offer for this buyer.' : 'An offer can start in Search & Tour.'}</p>}
     {state?.canStartOffer && !paused && !displayed &&
       <button className="portal-button portal-button--primary" type="button" onClick={() => { setSaved(false); setEditor('start'); }}>Make an offer</button>}
     {displayed && !paused && offerStatusChoices(displayed.status).length > 0 &&
-      <button className="portal-button portal-button--primary" type="button" onClick={() => { setSaved(false); setCurrent(displayed); setEditor('edit'); }}>Update offer</button>}
+      <button className="portal-button portal-button--primary" type="button" disabled={taskSaving} onClick={() => { setSaved(false); setCurrent(displayed); setEditor('edit'); }}>Update offer</button>}
     {Boolean(state?.pastDeals.length) && <details>
       <summary>Past offers</summary>
       <ul className="offer-history">{state?.pastDeals.map((deal) => <li key={deal.dealId}><DealDetails deal={deal} /></li>)}</ul>

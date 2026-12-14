@@ -39,6 +39,7 @@ const verifiedIdentity = z.object({
 
 export interface AuthSessionDependencies {
   origin: string;
+  alternateOrigin?: string;
   clientId: string;
   clientSecret: string;
   domain: string;
@@ -70,10 +71,11 @@ export function authSessionRouter(deps: AuthSessionDependencies) {
   });
   const authorization = `Basic ${Buffer.from(`${deps.clientId}:${deps.clientSecret}`).toString('base64')}`;
 
+  const origins = new Set([deps.origin, deps.alternateOrigin].filter(Boolean));
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const client = req.get('X-Requested-With');
-    if (req.get('Origin') !== deps.origin || (client !== 'turnnorth' && client !== 'truenorth')) {
+    if (!origins.has(req.get('Origin')) || (client !== 'turnnorth' && client !== 'truenorth')) {
       return next(new AppError('Request origin is not allowed', 403, 'AUTH_ORIGIN'));
     }
     next();
@@ -120,7 +122,7 @@ export function authSessionRouter(deps: AuthSessionDependencies) {
   router.post('/google', validate(loginInput), async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { code, codeVerifier, redirectUri, nonce, intent } = req.body as z.infer<typeof loginInput>['body'];
-      if (redirectUri !== `${deps.origin}/auth/callback`) throw signinFailed();
+      if (redirectUri !== `${req.get('Origin')}/auth/callback`) throw signinFailed();
       const token = await tokens({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, code_verifier: codeVerifier });
       const claims = await verifyIdentity(token.id_token).catch(() => { throw signinFailed(); });
       const identity = verifiedIdentity.safeParse(claims);

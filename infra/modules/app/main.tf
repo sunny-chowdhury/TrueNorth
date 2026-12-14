@@ -27,10 +27,12 @@ data "aws_subnets" "selected" {
 }
 
 locals {
-  name       = "truenorth-${var.environment}"
-  account_id = data.aws_caller_identity.current.account_id
-  google_on  = var.google_client_id != ""
-  app_url    = "https://${aws_cloudfront_distribution.main.domain_name}"
+  name            = "truenorth-${var.environment}"
+  account_id      = data.aws_caller_identity.current.account_id
+  google_on       = var.google_client_id != ""
+  default_app_url = "https://${aws_cloudfront_distribution.main.domain_name}"
+  app_url         = var.app_hostname == "" ? local.default_app_url : "https://${var.app_hostname}"
+  web_origins     = distinct([local.app_url, local.default_app_url, "http://localhost:5173"])
 }
 
 # ---------- Encryption ----------

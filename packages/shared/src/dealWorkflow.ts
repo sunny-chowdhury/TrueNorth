@@ -11,6 +11,32 @@ export const dealDateLabels: Record<DealDateKind, string> = {
   closing: 'Closing date',
 };
 
+export const dealTaskKinds = ['inspection', 'financing', 'closing'] as const;
+export type DealTaskKind = typeof dealTaskKinds[number];
+export const dealTaskOwners = ['Buyer', 'Realtor', 'Lender', 'Title'] as const;
+export type DealTaskOwner = typeof dealTaskOwners[number];
+export const dealTaskLabels: Record<DealTaskKind, string> = {
+  inspection: 'Inspection', financing: 'Financing', closing: 'Closing',
+};
+const defaultTaskOwners: Record<DealTaskKind, DealTaskOwner> = {
+  inspection: 'Buyer', financing: 'Lender', closing: 'Title',
+};
+
+export interface DealTaskProgress {
+  owner?: DealTaskOwner;
+  completedAt?: string;
+}
+
+export function dealTasks(deal: OfferDeal) {
+  if (deal.status !== 'accepted' && deal.status !== 'closed') return [];
+  return dealTaskKinds.flatMap((kind) => {
+    const dueOn = deal.dates[kind];
+    if (!dueOn) return [];
+    const progress = deal.taskProgress?.[kind];
+    return [{ kind, dueOn, owner: progress?.owner ?? defaultTaskOwners[kind], completed: Boolean(progress?.completedAt) }];
+  });
+}
+
 export const dealStatusLabels: Record<DealStatus, string> = {
   drafting: 'Drafting',
   submitted: 'Submitted',
@@ -61,8 +87,14 @@ export const UpdateOffer = z.object({
   status: DealStatus.optional(),
   offerPrice: offerPrice.nullable().optional(),
   dates: dates.optional(),
-}).strict().refine(({ status, offerPrice, dates }) => status !== undefined || offerPrice !== undefined || dates !== undefined,
-  'Include a status, price, or dates to update');
+  task: z.object({
+    kind: z.enum(dealTaskKinds),
+    owner: z.enum(dealTaskOwners).optional(),
+    completed: z.boolean().optional(),
+  }).strict().refine(({ owner, completed }) => owner !== undefined || completed !== undefined,
+    'Include a task owner or completion status').optional(),
+}).strict().refine(({ status, offerPrice, dates, task }) => status !== undefined || offerPrice !== undefined || dates !== undefined || task !== undefined,
+  'Include a status, price, dates, or task to update');
 export type UpdateOffer = z.infer<typeof UpdateOffer>;
 
 export interface OfferDeal {
@@ -71,6 +103,7 @@ export interface OfferDeal {
   propertyAddress: string;
   offerPrice?: number | null;
   dates: Partial<Record<DealDateKind, string>>;
+  taskProgress?: Partial<Record<DealTaskKind, DealTaskProgress>>;
   status: DealStatus;
   version: number;
   createdAt: string;

@@ -133,6 +133,7 @@ resource "aws_iam_role_policy_attachment" "ecs_infrastructure" {
 locals {
   # Env contract read by apps/api (src/index.ts, src/worker.ts).
   app_env = {
+    ALTERNATE_APP_ORIGIN        = var.app_hostname == "" ? "" : "https://${var.app_hostname}"
     NODE_ENV                    = "production"
     APP_ENV                     = var.environment
     APP_VERSION                 = var.app_version
